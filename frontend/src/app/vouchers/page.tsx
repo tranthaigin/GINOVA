@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Ticket, Zap, CheckCircle2, Clock, Sparkles, ArrowRight, Gift, RotateCw } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { GameWheelConfig } from "@/types";
+import { PublicGameConfig } from "@/types";
 
 export interface VoucherItem {
   id: number;
@@ -37,7 +37,7 @@ interface GameSpinLogItem {
 }
 
 interface GameStatusView {
-  config: GameWheelConfig;
+  config: PublicGameConfig;
   remainingSpins: number;
   usedToday: number;
   history: GameSpinLogItem[];
@@ -265,13 +265,17 @@ export default function VouchersPage() {
 
             <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                Cơ cấu giải thưởng ({game.config.preset})
+                Danh sách phần thưởng vòng quay
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {slots.map((s) => (
                   <div key={s.id} className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2">
                     <span className="truncate font-medium text-white">{s.label}</span>
-                    <span className="ml-2 font-mono font-bold text-sky-300">{s.weight}%</span>
+                    {game.config.showRateToCustomer ? (
+                      <span className="ml-2 shrink-0 font-mono font-bold text-sky-300">{s.displayWeight}%</span>
+                    ) : (
+                      <span className="ml-2 shrink-0 font-semibold text-amber-300">Đang mở</span>
+                    )}
                   </div>
                 ))}
               </div>

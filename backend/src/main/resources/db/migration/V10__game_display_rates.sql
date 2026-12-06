@@ -1,0 +1,4 @@
+-- V10: Separate customer-facing displayWeight from actual backend RNG weight
+UPDATE system_configs
+SET config_json = '{"dailyFreeSpins":3,"preset":"BALANCED","showRateToCustomer":true,"slots":[{"id":"vip2tr","label":"Voucher 2.000.000₫","voucherCode":"TECHVIP2TR","weight":5,"displayWeight":15,"color":"#f43f5e"},{"id":"flash500","label":"Voucher 500.000₫","voucherCode":"SANGIOVANG","weight":15,"displayWeight":20,"color":"#f59e0b"},{"id":"sale12","label":"Giảm 12% Siêu Sale","voucherCode":"GINOVA1212","weight":20,"displayWeight":25,"color":"#0ea5e9"},{"id":"pk20","label":"Phụ kiện Giảm 20%","voucherCode":"PHUKIEN20","weight":25,"displayWeight":20,"color":"#10b981"},{"id":"welcome200","label":"Tặng 200.000₫","voucherCode":"WELCOME200","weight":20,"displayWeight":15,"color":"#8b5cf6"},{"id":"luck","label":"Chúc bạn may mắn","voucherCode":null,"weight":15,"displayWeight":5,"color":"#52525b"}]}'
+WHERE config_key = 'GAME_WHEEL_CONFIG';

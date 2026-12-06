@@ -27,7 +27,6 @@ import {
   Sliders,
   CheckCircle2,
   UserCheck,
-  Sparkles,
 } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
 import {
@@ -163,7 +162,6 @@ export default function AdminPage() {
   const [prodPage, setProdPage] = useState(0);
   const [prodMeta, setProdMeta] = useState({ totalElements: 0, totalPages: 1, hasNext: false });
 
-  // Category quick create
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
   const [catDesc, setCatDesc] = useState("");
@@ -254,8 +252,8 @@ export default function AdminPage() {
   const runAutomation = async (endpoint: string, fallbackMsg?: string) => {
     setErr("");
     try {
-      const res = await apiFetch<{ summary?: string; assigned?: number; approved?: number; paid?: number }>(endpoint, { method: "POST" });
-      setBanner(res.summary || fallbackMsg || "Đã thực thi tự động hóa thành công.");
+      const res = await apiFetch<{ summary?: string }>(endpoint, { method: "POST" });
+      setBanner(res.summary || fallbackMsg || "Đã thực thi thành công.");
       loadAll();
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Thao tác thất bại.");
@@ -282,38 +280,47 @@ export default function AdminPage() {
     await apiFetch(`/api/admin/hr/payrolls/auto-generate?monthKey=${encodeURIComponent(hr?.monthKey || "")}`, {
       method: "POST",
     });
-    setBanner("Đã lưu cấu hình tỷ lệ lương & tự động tính bảng lương cho toàn bộ Staff!");
+    setBanner("Đã cập nhật tỷ lệ & chốt bảng lương tháng cho toàn bộ Staff.");
     loadAll();
   };
 
   const applyGamePreset = (preset: "NORMAL" | "BALANCED" | "MEGA_SALE") => {
     if (!gameCfg) return;
-    const weights =
-      preset === "NORMAL"
-        ? [2, 8, 15, 25, 25, 25]
-        : preset === "MEGA_SALE"
-        ? [15, 25, 25, 20, 10, 5]
-        : [5, 15, 20, 25, 20, 15];
+    const realWeights =
+      preset === "NORMAL" ? [1, 4, 10, 15, 15, 55] : preset === "MEGA_SALE" ? [10, 20, 25, 20, 15, 10] : [5, 15, 20, 25, 20, 15];
+    const displayWeights =
+      preset === "NORMAL" ? [10, 15, 20, 25, 20, 10] : preset === "MEGA_SALE" ? [20, 25, 25, 15, 10, 5] : [15, 20, 25, 20, 15, 5];
     setGameCfg({
       ...gameCfg,
       preset,
       dailyFreeSpins: preset === "MEGA_SALE" ? 5 : preset === "NORMAL" ? 2 : 3,
-      slots: gameCfg.slots.map((s, idx) => ({ ...s, weight: weights[idx] ?? s.weight })),
+      slots: gameCfg.slots.map((s, idx) => ({
+        ...s,
+        weight: realWeights[idx] ?? s.weight,
+        displayWeight: displayWeights[idx] ?? s.displayWeight ?? 15,
+      })),
     });
   };
 
-  const adjustWheelWeight = (idx: number, newWeight: number) => {
+  const adjustRealWeight = (idx: number, newWeight: number) => {
     if (!gameCfg) return;
-    const clamped = Math.max(0, Math.min(80, newWeight));
+    const clamped = Math.max(0, Math.min(85, newWeight));
     const slots = [...gameCfg.slots];
     slots[idx] = { ...slots[idx], weight: clamped };
-    // Auto-balance using the last slot ("Chúc may mắn") or next slot so sum always approaches 100
     const luckIdx = slots.length - 1;
     if (idx !== luckIdx) {
       const othersSum = slots.reduce((sum, s, i) => (i === luckIdx ? sum : sum + s.weight), 0);
       slots[luckIdx] = { ...slots[luckIdx], weight: Math.max(0, 100 - othersSum) };
     }
     setGameCfg({ ...gameCfg, preset: "CUSTOM", slots });
+  };
+
+  const adjustDisplayWeight = (idx: number, newWeight: number) => {
+    if (!gameCfg) return;
+    const clamped = Math.max(0, Math.min(100, newWeight));
+    const slots = [...gameCfg.slots];
+    slots[idx] = { ...slots[idx], displayWeight: clamped };
+    setGameCfg({ ...gameCfg, slots });
   };
 
   const normalizeWheelTo100 = () => {
@@ -333,10 +340,10 @@ export default function AdminPage() {
         method: "PUT",
         body: JSON.stringify(gameCfg),
       });
-      setBanner("Đã cập nhật tỷ lệ Vòng Quay Săn Voucher (áp dụng tức thì cho khách hàng)!");
+      setBanner("Đã lưu tỷ lệ trúng thật & tỷ lệ hiển thị cho khách hàng!");
       loadAll();
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : "Tổng tỷ lệ các ô phải đúng 100%.");
+      setErr(e instanceof Error ? e.message : "Tổng tỷ lệ trúng thật các ô phải đúng 100%.");
     }
   };
 
@@ -382,22 +389,22 @@ export default function AdminPage() {
   }
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: "overview", label: "Trung tâm Tự động hóa", icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: "hr", label: "Nhân sự, Công & Lương", icon: <UserCheck className="h-4 w-4" />, badge: users.length },
-    { id: "vouchers", label: "Voucher & Tỷ lệ Game", icon: <Sliders className="h-4 w-4" />, badge: vouchers.length },
-    { id: "orders", label: "Đơn hàng, Ticket & Feedback", icon: <ShoppingCart className="h-4 w-4" />, badge: summary.pendingOrders + feedbacks.filter((f) => f.status === "NEW").length },
-    { id: "chat", label: "Chat Real-time Staff", icon: <MessageSquare className="h-4 w-4" /> },
-    { id: "products", label: "Sản phẩm & Ngành hàng", icon: <Package className="h-4 w-4" />, badge: summary.totalProducts },
-    { id: "audit", label: "Nhật ký bảo mật", icon: <ShieldAlert className="h-4 w-4" /> },
+    { id: "overview", label: "Tổng quan", icon: <LayoutDashboard className="h-4 w-4 shrink-0" /> },
+    { id: "hr", label: "Nhân sự & Lương", icon: <UserCheck className="h-4 w-4 shrink-0" />, badge: users.length },
+    { id: "vouchers", label: "Voucher & Game", icon: <Sliders className="h-4 w-4 shrink-0" />, badge: vouchers.length },
+    { id: "orders", label: "Đơn hàng & CSKH", icon: <ShoppingCart className="h-4 w-4 shrink-0" />, badge: summary.pendingOrders + feedbacks.filter((f) => f.status === "NEW").length },
+    { id: "chat", label: "Chat nội bộ", icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
+    { id: "products", label: "Kho sản phẩm", icon: <Package className="h-4 w-4 shrink-0" />, badge: summary.totalProducts },
+    { id: "audit", label: "Nhật ký bảo mật", icon: <ShieldAlert className="h-4 w-4 shrink-0" /> },
   ];
 
   const maxCatValue = Math.max(...catStats.map((c) => Number(c.inventoryValue)), 1);
   const wheelSum = gameCfg ? gameCfg.slots.reduce((s, x) => s + x.weight, 0) : 100;
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-[15px] text-zinc-100">
-      {/* Left Enterprise Sidebar */}
-      <aside className="hidden w-72 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
+    <div className="flex min-h-screen w-full bg-zinc-950 text-[15px] text-zinc-100">
+      {/* Left Fixed Enterprise Sidebar */}
+      <aside className="hidden w-[290px] shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
         <div className="space-y-6">
           <div className="px-2">
             <GinovaLogo size={32} />
@@ -413,19 +420,19 @@ export default function AdminPage() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`whitespace-nowrap flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-[15px] font-medium transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-left text-[15px] font-medium transition ${
                   tab === item.id
                     ? "bg-sky-500 font-bold text-zinc-950 shadow-lg shadow-sky-500/20"
                     : "text-zinc-200 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
-                <span className="inline-flex items-center gap-2.5">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
                   {item.icon}
-                  {item.label}
+                  <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
                       tab === item.id ? "bg-zinc-950/20 text-zinc-950" : "bg-zinc-800 text-zinc-200"
                     }`}
                   >
@@ -451,19 +458,19 @@ export default function AdminPage() {
         </div>
       </aside>
 
-      {/* Main Executive Workspace */}
-      <div className="flex-1 overflow-x-hidden">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950/90 px-6 py-4 backdrop-blur">
-          <div>
-            <h1 className="text-xl font-extrabold text-white sm:text-2xl">
+      {/* Main Executive Workspace - Full Width */}
+      <div className="min-w-0 flex-1 overflow-x-hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950/90 px-6 py-4 backdrop-blur lg:px-8">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-extrabold text-white sm:text-2xl">
               {navItems.find((n) => n.id === tab)?.label}
             </h1>
-            <p className="text-xs text-zinc-400">
-              Hệ điều hành Thương mại điện tử Tự động hóa · {summary.totalProducts} sản phẩm · {summary.totalCustomers} khách hàng
+            <p className="truncate text-xs text-zinc-400">
+              {summary.totalProducts} sản phẩm · {summary.totalOrders} đơn hàng · {summary.totalCustomers} khách hàng
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <span className={`hidden sm:inline-block rounded-xl px-3.5 py-2 text-xs font-bold ${
               user.role === "OWNER" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/20 text-sky-300"
             }`}>
@@ -491,9 +498,9 @@ export default function AdminPage() {
           ))}
         </div>
 
-        <main className="mx-auto max-w-7xl space-y-6 p-6">
+        <main className="w-full space-y-8 px-6 py-6 lg:px-8">
           {banner && (
-            <div className="flex items-center justify-between rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3.5 text-sm font-medium text-emerald-200">
+            <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3 text-sm font-medium text-emerald-200">
               <span>{banner}</span>
               <button onClick={() => setBanner("")} className="text-emerald-300 hover:text-white">
                 <X className="h-4 w-4" />
@@ -501,126 +508,95 @@ export default function AdminPage() {
             </div>
           )}
           {err && (
-            <div className="rounded-2xl border border-rose-500/40 bg-rose-500/15 px-5 py-3.5 text-sm text-rose-200">
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-5 py-3 text-sm text-rose-200">
               {err}
             </div>
           )}
 
-          {/* TAB 1: OVERVIEW & 1-CLICK AUTOMATION */}
+          {/* TAB 1: OVERVIEW - FULL WIDTH CLEAN FLAT BANDS */}
           {tab === "overview" && (
-            <div className="space-y-6">
+            <div className="space-y-8">
+              {/* Top KPI Metrics Row */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+                <div className="rounded-2xl bg-zinc-900/70 p-6">
                   <div className="flex items-center justify-between text-sm text-zinc-300">
                     <span>Doanh thu thực</span>
                     <TrendingUp className="h-5 w-5 text-sky-400" />
                   </div>
-                  <p className="mt-3 text-2xl font-extrabold text-white">{formatVND(summary.totalRevenue)}</p>
-                  <p className="mt-1 text-sm text-emerald-400">Lợi nhuận ước tính: {formatVND(summary.estimatedProfit)}</p>
+                  <p className="mt-3 text-3xl font-extrabold text-white">{formatVND(summary.totalRevenue)}</p>
+                  <p className="mt-1 text-sm text-emerald-400">Lợi nhuận: {formatVND(summary.estimatedProfit)}</p>
                 </div>
-                <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+                <div className="rounded-2xl bg-zinc-900/70 p-6">
                   <div className="flex items-center justify-between text-sm text-zinc-300">
                     <span>Đơn chờ duyệt</span>
                     <Zap className="h-5 w-5 text-amber-400" />
                   </div>
-                  <p className="mt-3 text-2xl font-extrabold text-white">{summary.pendingOrders} / {summary.totalOrders}</p>
-                  <p className="mt-1 text-sm text-zinc-400">Sẵn sàng duyệt tự động nếu Risk thấp</p>
+                  <p className="mt-3 text-3xl font-extrabold text-white">{summary.pendingOrders} / {summary.totalOrders}</p>
+                  <p className="mt-1 text-sm text-zinc-400">Đơn đang chờ xử lý</p>
                 </div>
-                <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-6">
+                <div className="rounded-2xl bg-zinc-900/70 p-6">
                   <div className="flex items-center justify-between text-sm text-amber-300">
                     <span>Tồn kho thấp</span>
                     <AlertTriangle className="h-5 w-5" />
                   </div>
-                  <p className="mt-3 text-2xl font-extrabold text-white">{summary.lowStockProducts} mã</p>
+                  <p className="mt-3 text-3xl font-extrabold text-white">{summary.lowStockProducts} mã</p>
                   <p className="mt-1 text-sm text-zinc-400">Trên tổng {summary.totalProducts} sản phẩm</p>
                 </div>
-                <div className="rounded-3xl border border-rose-500/30 bg-rose-500/5 p-6">
+                <div className="rounded-2xl bg-zinc-900/70 p-6">
                   <div className="flex items-center justify-between text-sm text-rose-300">
                     <span>Đơn rủi ro cao</span>
                     <ShieldAlert className="h-5 w-5" />
                   </div>
-                  <p className="mt-3 text-2xl font-extrabold text-white">{summary.highRiskOrders}</p>
-                  <p className="mt-1 text-sm text-zinc-400">Khách hàng: {summary.totalCustomers}</p>
+                  <p className="mt-3 text-3xl font-extrabold text-white">{summary.highRiskOrders}</p>
+                  <p className="mt-1 text-sm text-zinc-400">{summary.totalCustomers} khách hàng</p>
                 </div>
               </div>
 
-              {/* Smart One-Click Automation Hub */}
-              <div className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-950/30 via-zinc-900/80 to-zinc-950 p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
-                      <Sparkles className="h-5 w-5 text-sky-400" /> Tự động hóa Vận hành 1 Chạm (Hạn chế thao tác tay)
-                    </h2>
-                    <p className="text-sm text-zinc-300">Thực thi hàng loạt tác vụ quản lý kho, đơn hàng, phân công ca trực và chốt lương tự động.</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <button
-                    onClick={() => runAutomation("/api/admin/automation/auto-triage-orders")}
-                    className="flex items-center gap-3 rounded-2xl border border-sky-500/40 bg-sky-500/15 p-4 text-left transition hover:bg-sky-500/25"
-                  >
-                    <Zap className="h-6 w-6 shrink-0 text-sky-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động duyệt đơn an toàn</p>
-                      <p className="text-xs text-zinc-300">Duyệt nhanh toàn bộ đơn có Risk &lt; 35</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => runAutomation("/api/admin/automation/auto-restock")}
-                    className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 p-4 text-left transition hover:bg-emerald-500/25"
-                  >
-                    <PackagePlus className="h-6 w-6 shrink-0 text-emerald-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động nhập bù tồn kho</p>
-                      <p className="text-xs text-zinc-300">Bù số lượng cho các mã dưới ngưỡng</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => runAutomation("/api/admin/automation/apply-smart-clearance")}
-                    className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/15 p-4 text-left transition hover:bg-amber-500/25"
-                  >
-                    <TrendingUp className="h-6 w-6 shrink-0 text-amber-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động giảm giá kích cầu</p>
-                      <p className="text-xs text-zinc-300">Áp dụng giá khuyến mãi cho hàng tồn cao</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => runAutomation("/api/admin/automation/auto-assign-tickets", "Đã phân bổ Ticket cho Staff trực ca.")}
-                    className="flex items-center gap-3 rounded-2xl border border-indigo-500/40 bg-indigo-500/15 p-4 text-left transition hover:bg-indigo-500/25"
-                  >
-                    <Users className="h-6 w-6 shrink-0 text-indigo-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động chia Ticket CSKH</p>
-                      <p className="text-xs text-zinc-300">Gán đều ticket mở cho Staff đang trực ca</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => runAutomation("/api/admin/vouchers/auto-flash-event", "Đã phát hành Flash Voucher 24H!")}
-                    className="flex items-center gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-4 text-left transition hover:bg-rose-500/25"
-                  >
-                    <Ticket className="h-6 w-6 shrink-0 text-rose-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động tạo Flash Voucher 24H</p>
-                      <p className="text-xs text-zinc-300">Phát hành ngay sự kiện giảm 15%</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={saveAndGeneratePayroll}
-                    className="flex items-center gap-3 rounded-2xl border border-violet-500/40 bg-violet-500/15 p-4 text-left transition hover:bg-violet-500/25"
-                  >
-                    <CheckCircle2 className="h-6 w-6 shrink-0 text-violet-400" />
-                    <div>
-                      <p className="font-bold text-white">Tự động chốt Bảng lương tháng</p>
-                      <p className="text-xs text-zinc-300">Tổng hợp công + KPI và phát hành ngay</p>
-                    </div>
-                  </button>
-                </div>
+              {/* Sleek Operational Action Toolbar (no dev meta-copy) */}
+              <div className="flex flex-wrap items-center gap-3 border-y border-zinc-800/80 py-4">
+                <span className="mr-1 text-sm font-bold uppercase tracking-wider text-zinc-400">Tác vụ nhanh:</span>
+                <button
+                  onClick={() => runAutomation("/api/admin/automation/auto-triage-orders")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                >
+                  <Zap className="h-4 w-4" /> Duyệt đơn an toàn
+                </button>
+                <button
+                  onClick={() => runAutomation("/api/admin/automation/auto-restock")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-500/15 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                >
+                  <PackagePlus className="h-4 w-4" /> Nhập bù tồn kho
+                </button>
+                <button
+                  onClick={() => runAutomation("/api/admin/automation/apply-smart-clearance")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-semibold text-amber-300 transition hover:bg-amber-500/25"
+                >
+                  <TrendingUp className="h-4 w-4" /> Kích cầu tồn cao
+                </button>
+                <button
+                  onClick={() => runAutomation("/api/admin/automation/auto-assign-tickets", "Đã phân bổ Ticket cho Staff trực ca.")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-500/15 px-4 py-2.5 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/25"
+                >
+                  <Users className="h-4 w-4" /> Phân bổ Ticket
+                </button>
+                <button
+                  onClick={() => runAutomation("/api/admin/vouchers/auto-flash-event", "Đã phát hành Flash Voucher 24H!")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/25"
+                >
+                  <Ticket className="h-4 w-4" /> Phát hành Flash Voucher
+                </button>
+                <button
+                  onClick={saveAndGeneratePayroll}
+                  className="inline-flex items-center gap-2 rounded-xl bg-violet-500/15 px-4 py-2.5 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/25"
+                >
+                  <CheckCircle2 className="h-4 w-4" /> Chốt lương tháng
+                </button>
               </div>
 
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6">
-                <h2 className="mb-4 text-base font-bold text-white">Phân bổ giá trị kho theo 7 ngành hàng</h2>
-                <div className="space-y-4">
+              {/* Full-width Category Distribution */}
+              <div className="space-y-4">
+                <h2 className="text-lg font-bold text-white">Phân bổ giá trị kho theo 7 ngành hàng</h2>
+                <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
                   {catStats.map((c) => {
                     const pct = Math.max(4, Math.round((Number(c.inventoryValue) / maxCatValue) * 100));
                     return (
@@ -640,12 +616,13 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6">
-                  <h2 className="mb-4 text-base font-bold text-white">Dự báo nhập kho thông minh</h2>
-                  <div className="max-h-72 overflow-y-auto">
+              {/* Restock & Pricing Grid */}
+              <div className="grid grid-cols-1 gap-8 border-t border-zinc-800 pt-6 lg:grid-cols-2">
+                <div>
+                  <h2 className="mb-4 text-lg font-bold text-white">Cảnh báo tồn kho cần nhập</h2>
+                  <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-zinc-800 text-zinc-300">
+                      <thead className="border-b border-zinc-800 text-zinc-400">
                         <tr>
                           <th className="py-2.5">Sản phẩm</th>
                           <th className="py-2.5">Kho</th>
@@ -654,9 +631,9 @@ export default function AdminPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800/70">
-                        {restock.slice(0, 10).map((r) => (
+                        {restock.slice(0, 8).map((r) => (
                           <tr key={r.productId}>
-                            <td className="py-2.5 pr-2 font-medium text-white">{r.name}</td>
+                            <td className="py-2.5 pr-3 font-medium text-white">{r.name}</td>
                             <td className="py-2.5">{r.currentStock}</td>
                             <td className="py-2.5">
                               <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
@@ -665,7 +642,7 @@ export default function AdminPage() {
                                 {r.urgency}
                               </span>
                             </td>
-                            <td className="py-2.5 text-sky-400 font-semibold">{r.suggestedRestockQty > 0 ? `+${r.suggestedRestockQty}` : "—"}</td>
+                            <td className="py-2.5 font-semibold text-sky-400">{r.suggestedRestockQty > 0 ? `+${r.suggestedRestockQty}` : "—"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -673,16 +650,16 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6">
-                  <h2 className="mb-4 text-base font-bold text-white">Tối ưu giá kích cầu ({pricing.length} đề xuất)</h2>
+                <div>
+                  <h2 className="mb-4 text-lg font-bold text-white">Đề xuất điều chỉnh giá ({pricing.length})</h2>
                   {pricing.length === 0 ? (
-                    <p className="text-sm text-zinc-400">Giá bán đang tối ưu.</p>
+                    <p className="text-sm text-zinc-400">Giá bán đang ở mức tối ưu.</p>
                   ) : (
-                    <div className="space-y-3">
-                      {pricing.slice(0, 5).map((p) => (
-                        <div key={p.productId} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-sm">
-                          <div className="flex justify-between gap-2">
-                            <span className="font-bold text-white">{p.name}</span>
+                    <div className="divide-y divide-zinc-800/80">
+                      {pricing.slice(0, 6).map((p) => (
+                        <div key={p.productId} className="py-3 text-sm">
+                          <div className="flex justify-between gap-3">
+                            <span className="font-semibold text-white">{p.name}</span>
                             <span className="whitespace-nowrap font-bold text-sky-400">{formatVND(p.currentPrice)} → {formatVND(p.suggestedPromoPrice)}</span>
                           </div>
                           <p className="mt-1 text-xs text-zinc-400">{p.reason}</p>
@@ -695,24 +672,23 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* TAB 2: HR, ATTENDANCE, AUTO PAYROLL (SLIDER/PRESET) & USER ROLES */}
+          {/* TAB 2: HR, ATTENDANCE, PAYROLL SLIDERS & ROLES */}
           {tab === "hr" && (
             <div className="space-y-8">
-              {/* Live Staff Attendance + Batch Approve */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 lg:col-span-5">
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                <div className="space-y-4 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">Nhân sự trực ca hôm nay</h2>
                     <button
-                      onClick={() => runAutomation("/api/admin/hr/attendance/auto-approve-all", "Đã duyệt tất cả chấm công hoàn thành.")}
+                      onClick={() => runAutomation("/api/admin/hr/attendance/auto-approve-all", "Đã duyệt toàn bộ công hoàn thành.")}
                       className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
                     >
-                      ✓ Duyệt công 1 chạm
+                      ✓ Duyệt công hôm nay
                     </button>
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="divide-y divide-zinc-800 rounded-2xl bg-zinc-900/50">
                     {(hr?.staffMembers || []).map((st) => (
-                      <div key={st.id} className="flex items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5">
+                      <div key={st.id} className="flex items-center justify-between p-4">
                         <div>
                           <p className="font-bold text-white">{st.fullName}</p>
                           <p className="text-xs text-zinc-400">{st.email}</p>
@@ -727,13 +703,12 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Payroll Rate Sliders & Presets */}
                 {rateCfg && (
-                  <div className="space-y-5 rounded-3xl border border-sky-500/30 bg-zinc-900/60 p-6 lg:col-span-7">
+                  <div className="space-y-5 rounded-2xl bg-zinc-900/50 p-6 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h2 className="text-lg font-bold text-white">Tỷ lệ tính Lương & Thưởng tự động</h2>
-                        <p className="text-sm text-zinc-300">Kéo thanh trượt hoặc chọn Preset nhanh — không cần nhập tay từng nhân viên.</p>
+                        <h2 className="text-lg font-bold text-white">Cấu hình Tỷ lệ Lương & Thưởng KPI</h2>
+                        <p className="text-sm text-zinc-400">Chọn mẫu có sẵn hoặc kéo thanh trượt áp dụng cho toàn đội Staff.</p>
                       </div>
                       <div className="flex gap-2">
                         {[
@@ -745,7 +720,7 @@ export default function AdminPage() {
                             key={pr.id}
                             onClick={() => applyPayrollPreset(pr.id)}
                             className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
-                              rateCfg.preset === pr.id ? "bg-sky-500 text-zinc-950" : "border border-zinc-700 bg-zinc-950 text-zinc-200"
+                              rateCfg.preset === pr.id ? "bg-sky-500 text-zinc-950" : "bg-zinc-950 text-zinc-200"
                             }`}
                           >
                             {pr.label}
@@ -754,7 +729,7 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
                         <div className="mb-1 flex justify-between text-sm">
                           <span className="text-zinc-300">Lương cứng tháng</span>
@@ -796,27 +771,26 @@ export default function AdminPage() {
                     <div className="flex flex-wrap gap-3 pt-2">
                       <button
                         onClick={saveAndGeneratePayroll}
-                        className="rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-zinc-950 hover:bg-sky-400"
+                        className="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-bold text-zinc-950 hover:bg-sky-400"
                       >
-                        ⚡ Lưu tỷ lệ & Tự động tính Bảng lương tháng {hr?.monthKey}
+                        Tính & Chốt bảng lương tháng {hr?.monthKey}
                       </button>
                       <button
                         onClick={() => runAutomation(`/api/admin/hr/payrolls/auto-pay-month?monthKey=${encodeURIComponent(hr?.monthKey || "")}`, "Đã chi trả toàn bộ bảng lương tháng.")}
-                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3 text-sm font-bold text-emerald-300 hover:bg-emerald-500/25"
+                        className="rounded-xl bg-emerald-500/20 px-5 py-2.5 text-sm font-bold text-emerald-300 hover:bg-emerald-500/30"
                       >
-                        ✓ Đánh dấu Đã chuyển lương tháng
+                        Đánh dấu Đã chuyển lương
                       </button>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Payroll & Attendance Tables */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+              <div className="border-t border-zinc-800 pt-6">
                 <h3 className="mb-4 text-lg font-bold text-white">Bảng lương tháng {hr?.monthKey}</h3>
                 <div className="overflow-x-auto rounded-2xl border border-zinc-800">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-zinc-950 text-zinc-300">
+                    <thead className="bg-zinc-900 text-zinc-300">
                       <tr>
                         <th className="p-3.5">Nhân viên</th>
                         <th className="p-3.5">Ngày công / Giờ</th>
@@ -827,9 +801,9 @@ export default function AdminPage() {
                         <th className="p-3.5">Trạng thái</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800">
+                    <tbody className="divide-y divide-zinc-800 bg-zinc-950">
                       {(hr?.payrolls || []).length === 0 ? (
-                        <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Nhấn "Lưu tỷ lệ & Tự động tính Bảng lương" ở trên để tạo bảng lương ngay.</td></tr>
+                        <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Chưa có bảng lương tháng này.</td></tr>
                       ) : (
                         hr?.payrolls.map((pr) => (
                           <tr key={pr.id}>
@@ -852,17 +826,16 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Role Management */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
-                <h3 className="mb-3 text-lg font-bold text-white">Phân quyền tài khoản hệ thống</h3>
-                <p className="mb-4 text-sm text-zinc-300">
+              <div className="border-t border-zinc-800 pt-6">
+                <h3 className="mb-2 text-lg font-bold text-white">Phân quyền tài khoản hệ thống</h3>
+                <p className="mb-4 text-sm text-zinc-400">
                   {user.role === "OWNER"
-                    ? "Bạn là OWNER: toàn quyền phân công OWNER / ADMIN / STAFF / CUSTOMER."
-                    : "Bạn là ADMIN: có thể chuyển đổi STAFF ↔ CUSTOMER (nâng lên ADMIN cần OWNER cấp)."}
+                    ? "OWNER: toàn quyền phân công OWNER / ADMIN / STAFF / CUSTOMER."
+                    : "ADMIN: chuyển đổi STAFF ↔ CUSTOMER (cấp ADMIN cần OWNER duyệt)."}
                 </p>
                 <div className="overflow-x-auto rounded-2xl border border-zinc-800">
                   <table className="w-full text-left text-[15px]">
-                    <thead className="bg-zinc-950 text-sm text-zinc-200">
+                    <thead className="bg-zinc-900 text-sm text-zinc-200">
                       <tr>
                         <th className="p-3.5">Họ tên</th>
                         <th className="p-3.5">Email</th>
@@ -871,7 +844,7 @@ export default function AdminPage() {
                         <th className="p-3.5">Điều chỉnh</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800">
+                    <tbody className="divide-y divide-zinc-800 bg-zinc-950">
                       {users.map((u) => {
                         const isTargetProtected = u.role === "OWNER" || u.role === "ADMIN";
                         const canChangeRole = user.role === "OWNER" || !isTargetProtected;
@@ -917,27 +890,38 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* TAB 3: VOUCHER EVENTS & SPIN GAME RATE CONFIG (SLIDERS + PRESETS) */}
+          {/* TAB 3: VOUCHER & DUAL-RATE GAME CONFIG (REAL RNG vs CUSTOMER DISPLAY) */}
           {tab === "vouchers" && (
             <div className="space-y-8">
               {gameCfg && (
-                <div className="space-y-5 rounded-3xl border border-amber-500/35 bg-gradient-to-br from-amber-950/20 via-zinc-900 to-zinc-950 p-6">
+                <div className="space-y-5 rounded-2xl bg-zinc-900/50 p-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <h2 className="text-lg font-extrabold text-white">Cấu hình Tỷ lệ Game Vòng Quay Săn Voucher</h2>
-                      <p className="text-sm text-zinc-300">Chỉnh tỷ lệ trúng quà trực tiếp bằng thanh trượt hoặc chọn Preset nhanh — tự động cân bằng 100%.</p>
+                      <p className="text-sm text-zinc-400">
+                        Tách biệt <strong>Tỷ lệ trúng thật (Server RNG)</strong> và <strong>Tỷ lệ hiển thị cho Khách hàng</strong>.
+                      </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="mr-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-zinc-200">
+                        <input
+                          type="checkbox"
+                          checked={gameCfg.showRateToCustomer ?? true}
+                          onChange={(e) => setGameCfg({ ...gameCfg, showRateToCustomer: e.target.checked })}
+                          className="accent-amber-400"
+                        />
+                        Hiện % tỷ lệ với Khách
+                      </label>
                       {[
                         { id: "NORMAL" as const, label: "Ngày thường" },
-                        { id: "BALANCED" as const, label: "Cân bằng chuẩn" },
-                        { id: "MEGA_SALE" as const, label: "Siêu Sale 12.12" },
+                        { id: "BALANCED" as const, label: "Cân bằng" },
+                        { id: "MEGA_SALE" as const, label: "Siêu Sale" },
                       ].map((pr) => (
                         <button
                           key={pr.id}
                           onClick={() => applyGamePreset(pr.id)}
                           className={`rounded-xl px-4 py-2 text-xs font-bold ${
-                            gameCfg.preset === pr.id ? "bg-amber-400 text-zinc-950" : "border border-zinc-700 bg-zinc-900 text-zinc-200"
+                            gameCfg.preset === pr.id ? "bg-amber-400 text-zinc-950" : "bg-zinc-950 text-zinc-200"
                           }`}
                         >
                           {pr.label}
@@ -946,9 +930,9 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
+                  <div className="rounded-xl bg-zinc-950/70 p-4">
                     <div className="mb-1 flex justify-between text-sm">
-                      <span className="font-semibold text-zinc-200">Số lượt quay miễn phí mỗi ngày / khách</span>
+                      <span className="font-semibold text-zinc-200">Lượt quay miễn phí mỗi ngày / khách</span>
                       <strong className="text-amber-300">{gameCfg.dailyFreeSpins} lượt</strong>
                     </div>
                     <input
@@ -961,83 +945,95 @@ export default function AdminPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {gameCfg.slots.map((slot, idx) => (
-                      <div key={slot.id} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2">
+                      <div key={slot.id} className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-white">{slot.label}</span>
-                          <span className="rounded-lg bg-sky-500/20 px-2.5 py-0.5 font-mono text-sm font-extrabold text-sky-300">
-                            {slot.weight}%
-                          </span>
+                          <span className="text-xs text-zinc-400">{slot.voucherCode || "Trượt"}</span>
                         </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={70}
-                          value={slot.weight}
-                          onChange={(e) => adjustWheelWeight(idx, Number(e.target.value))}
-                          className="w-full accent-sky-400"
-                        />
-                        <p className="text-xs text-zinc-400">
-                          {slot.voucherCode ? `Gắn mã: ${slot.voucherCode}` : "Ô may mắn / cân bằng 100%"}
-                        </p>
+                        <div>
+                          <div className="mb-1 flex justify-between text-xs">
+                            <span className="text-rose-300">Tỷ lệ trúng THẬT (Server)</span>
+                            <strong className="font-mono text-rose-300">{slot.weight}%</strong>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={85}
+                            value={slot.weight}
+                            onChange={(e) => adjustRealWeight(idx, Number(e.target.value))}
+                            className="w-full accent-rose-500"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex justify-between text-xs">
+                            <span className="text-sky-300">Tỷ lệ HIỂN THỊ với Khách</span>
+                            <strong className="font-mono text-sky-300">{slot.displayWeight ?? 15}%</strong>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={slot.displayWeight ?? 15}
+                            onChange={(e) => adjustDisplayWeight(idx, Number(e.target.value))}
+                            className="w-full accent-sky-400"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-4">
                     <div className="text-sm">
-                      Tổng tỷ lệ hiện tại:{" "}
+                      Tổng tỷ lệ trúng THẬT:{" "}
                       <strong className={wheelSum === 100 ? "text-emerald-400" : "text-rose-400"}>{wheelSum}%</strong>
                       {wheelSum !== 100 && (
                         <button onClick={normalizeWheelTo100} className="ml-3 rounded-lg bg-zinc-800 px-3 py-1 text-xs font-semibold text-white">
-                          Tự cân bằng về 100%
+                          Cân bằng về 100%
                         </button>
                       )}
                     </div>
                     <button
                       onClick={saveGameConfig}
-                      className="rounded-xl bg-amber-400 px-6 py-3 text-sm font-extrabold text-zinc-950 hover:bg-amber-300"
+                      className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-extrabold text-zinc-950 hover:bg-amber-300"
                     >
-                      Lưu cấu hình Tỷ lệ Game
+                      Lưu cấu hình Game
                     </button>
                   </div>
                 </div>
               )}
 
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-5">
-                  <div>
-                    <h3 className="text-base font-bold text-white">Danh sách Sự kiện Voucher</h3>
-                    <p className="text-sm text-zinc-300">Bật/tắt nhanh hoặc tạo sự kiện Flash Hunt tự động 24H.</p>
-                  </div>
+              <div className="space-y-4 border-t border-zinc-800 pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-white">Sự kiện Voucher đang phát hành</h3>
                   <button
-                    onClick={() => runAutomation("/api/admin/vouchers/auto-flash-event", "Đã tự động tạo Flash Voucher 24H!")}
+                    onClick={() => runAutomation("/api/admin/vouchers/auto-flash-event", "Đã tạo Flash Voucher 24H!")}
                     className="whitespace-nowrap inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-500"
                   >
-                    <Zap className="h-4 w-4" /> Tự động tạo Flash Event 24H
+                    <Zap className="h-4 w-4" /> Phát hành Flash Event 24H
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {vouchers.map((v) => {
                     const pct = Math.min(100, Math.round((v.claimedCount / v.totalQuantity) * 100));
                     return (
-                      <div key={v.id} className="flex items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm">
-                        <div className="space-y-1">
+                      <div key={v.id} className="flex items-center justify-between gap-4 rounded-2xl bg-zinc-900/60 p-5 text-sm">
+                        <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="rounded bg-rose-500/20 px-2.5 py-0.5 font-mono font-bold text-rose-300">{v.code}</span>
-                            <span className="rounded bg-zinc-800 px-2.5 py-0.5 text-zinc-200">{v.eventTag}</span>
+                            <span className="truncate rounded bg-zinc-800 px-2.5 py-0.5 text-zinc-200">{v.eventTag}</span>
                           </div>
-                          <p className="text-base font-bold text-white">{v.title}</p>
-                          <p className="text-zinc-300">Đã săn: {v.claimedCount}/{v.totalQuantity} ({pct}%) · Đã dùng: {v.usedCount}</p>
+                          <p className="truncate text-base font-bold text-white">{v.title}</p>
+                          <p className="text-zinc-400">Đã săn: {v.claimedCount}/{v.totalQuantity} ({pct}%)</p>
                         </div>
                         <button
                           onClick={async () => {
                             await apiFetch(`/api/admin/vouchers/${v.id}/toggle`, { method: "PATCH" });
                             loadAll();
                           }}
-                          className={`rounded-xl px-4 py-2 font-bold ${
+                          className={`shrink-0 rounded-xl px-4 py-2 font-bold ${
                             v.active ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-400"
                           }`}
                         >
@@ -1128,12 +1124,12 @@ export default function AdminPage() {
               )}
 
               {opsSubTab === "feedbacks" && (
-                <div className="space-y-3">
+                <div className="divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-zinc-900/40">
                   {feedbacks.length === 0 ? (
-                    <p className="text-sm text-zinc-400">Chưa có Feedback khách hàng.</p>
+                    <p className="p-8 text-center text-sm text-zinc-400">Chưa có Feedback khách hàng.</p>
                   ) : (
                     feedbacks.map((f) => (
-                      <div key={f.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 text-[15px]">
+                      <div key={f.id} className="p-5 text-[15px]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-white">{f.title} · <span className="text-amber-300">{"★".repeat(f.rating)}</span></span>
                           <span className="rounded-full bg-zinc-800 px-3 py-0.5 text-xs font-bold text-zinc-200">{f.status}</span>
@@ -1147,12 +1143,12 @@ export default function AdminPage() {
               )}
 
               {opsSubTab === "tickets" && (
-                <div className="space-y-3">
+                <div className="divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-zinc-900/40">
                   {tickets.length === 0 ? (
-                    <p className="text-sm text-zinc-400">Chưa có yêu cầu hỗ trợ nào.</p>
+                    <p className="p-8 text-center text-sm text-zinc-400">Chưa có yêu cầu hỗ trợ nào.</p>
                   ) : (
                     tickets.map((t) => (
-                      <div key={t.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 text-[15px]">
+                      <div key={t.id} className="p-5 text-[15px]">
                         <div className="flex justify-between">
                           <span className="font-mono font-bold text-sky-400">{t.ticketCode} · {t.subject}</span>
                           <span className="rounded-full bg-zinc-800 px-3 py-0.5 text-xs font-bold text-zinc-200">{t.status}</span>
@@ -1166,7 +1162,7 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* TAB 5: REALTIME CHAT WITH STAFF */}
+          {/* TAB 5: REALTIME CHAT */}
           {tab === "chat" && <OpsChatPanel />}
 
           {/* TAB 6: PRODUCTS & CATEGORIES */}
@@ -1266,7 +1262,7 @@ export default function AdminPage() {
                     </table>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm text-zinc-200">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-900/50 px-4 py-3 text-sm text-zinc-200">
                     <span>Trang <strong>{prodPage + 1}</strong> / {prodMeta.totalPages} · {prodMeta.totalElements} sản phẩm</span>
                     <div className="flex gap-2">
                       <button disabled={prodPage === 0} onClick={() => setProdPage((p) => Math.max(0, p - 1))} className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 font-semibold text-white disabled:opacity-40">
@@ -1304,7 +1300,7 @@ export default function AdminPage() {
                       </tbody>
                     </table>
                   </div>
-                  <form onSubmit={createCategory} className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 text-[15px]">
+                  <form onSubmit={createCategory} className="h-fit space-y-4 rounded-2xl bg-zinc-900/60 p-6 text-[15px]">
                     <h3 className="text-lg font-bold text-white">Thêm danh mục mới</h3>
                     <div>
                       <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Tên danh mục</label>

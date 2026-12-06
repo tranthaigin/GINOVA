@@ -176,11 +176,27 @@ export interface WheelSlotConfig {
   label: string;
   voucherCode: string | null;
   weight: number;
+  displayWeight?: number;
   color: string;
 }
 
 export interface GameWheelConfig {
   dailyFreeSpins: number;
   preset: string;
+  showRateToCustomer?: boolean;
   slots: WheelSlotConfig[];
+}
+
+export interface PublicWheelSlot {
+  id: string;
+  label: string;
+  voucherCode: string | null;
+  displayWeight: number;
+  color: string;
+}
+
+export interface PublicGameConfig {
+  dailyFreeSpins: number;
+  showRateToCustomer: boolean;
+  slots: PublicWheelSlot[];
 }

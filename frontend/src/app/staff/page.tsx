@@ -260,25 +260,25 @@ export default function StaffPage() {
   const newFeedbacksCount = feedbacks.filter((f) => f.status === "NEW").length;
 
   const navItems: { id: StaffTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: "dashboard", label: "Tổng quan ca trực", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "dashboard", label: "Tổng quan ca trực", icon: <LayoutDashboard className="h-4 w-4 shrink-0" /> },
     {
       id: "tickets",
       label: "CSKH & Feedback",
-      icon: <Headset className="h-4 w-4" />,
+      icon: <Headset className="h-4 w-4 shrink-0" />,
       badge: (summary?.openTickets || 0) + newFeedbacksCount,
     },
-    { id: "orders", label: "Đơn hàng & Thanh toán", icon: <PackageCheck className="h-4 w-4" />, badge: summary?.pendingOrders },
-    { id: "chat", label: "Chat với Admin", icon: <MessageSquare className="h-4 w-4" /> },
-    { id: "products", label: "Kho & Voucher", icon: <PackageSearch className="h-4 w-4" /> },
-    { id: "profile", label: "Hồ sơ, Công & Lương", icon: <UserCheck className="h-4 w-4" /> },
+    { id: "orders", label: "Đơn hàng & TT", icon: <PackageCheck className="h-4 w-4 shrink-0" />, badge: summary?.pendingOrders },
+    { id: "chat", label: "Chat nội bộ", icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
+    { id: "products", label: "Kho & Voucher", icon: <PackageSearch className="h-4 w-4 shrink-0" /> },
+    { id: "profile", label: "Hồ sơ & Lương", icon: <UserCheck className="h-4 w-4 shrink-0" /> },
   ];
 
   const visibleTickets = ticketFilter ? tickets.filter((t) => t.status === ticketFilter) : tickets;
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-[15px] text-zinc-100">
+    <div className="flex min-h-screen w-full bg-zinc-950 text-[15px] text-zinc-100">
       {/* Left Fixed Staff Sidebar */}
-      <aside className="hidden w-72 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
+      <aside className="hidden w-[290px] shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
         <div className="space-y-6">
           <div className="px-2">
             <GinovaLogo size={32} />
@@ -292,19 +292,19 @@ export default function StaffPage() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`whitespace-nowrap flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-[15px] font-medium transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-left text-[15px] font-medium transition ${
                   tab === item.id
                     ? "bg-indigo-500 font-bold text-white shadow-lg shadow-indigo-500/20"
                     : "text-zinc-200 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
-                <span className="inline-flex items-center gap-2.5">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
                   {item.icon}
-                  {item.label}
+                  <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
                       tab === item.id ? "bg-white/20 text-white" : "bg-zinc-800 text-zinc-200"
                     }`}
                   >
@@ -337,8 +337,8 @@ export default function StaffPage() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-x-hidden">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950/90 px-6 py-4 backdrop-blur">
+      <div className="min-w-0 flex-1 overflow-x-hidden">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950/90 px-6 py-4 backdrop-blur lg:px-8">
           <div>
             <h1 className="text-xl font-extrabold text-white sm:text-2xl">
               {navItems.find((n) => n.id === tab)?.label}
@@ -390,7 +390,7 @@ export default function StaffPage() {
           ))}
         </div>
 
-        <main className="mx-auto max-w-7xl space-y-6 p-6">
+        <main className="w-full space-y-6 px-6 py-6 lg:px-8">
           {banner && (
             <div className="flex items-center justify-between rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3.5 text-sm font-medium text-emerald-200">
               <span>{banner}</span>
