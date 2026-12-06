@@ -35,7 +35,7 @@ public class ChatController {
     public ChatController(
             ProductRepository productRepo,
             @Value("${ginova.groq.api-key:}") String groqApiKey,
-            @Value("${ginova.groq.model:llama-3.3-70b-versatile}") String groqModel
+            @Value("${ginova.groq.model:openai/gpt-oss-20b}") String groqModel
     ) {
         this.productRepo = productRepo;
         this.groqApiKey = groqApiKey;

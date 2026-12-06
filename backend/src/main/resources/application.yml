@@ -53,4 +53,4 @@ ginova:
     client-id: ${GOOGLE_CLIENT_ID:}
   groq:
     api-key: ${GROQ_API_KEY:}
-    model: ${GROQ_MODEL:llama-3.3-70b-versatile}
+    model: ${GROQ_MODEL:openai/gpt-oss-20b}
