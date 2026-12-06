@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Sparkles, GripHorizontal } from "lucide-react";
+import { X, Send, Sparkles, GripHorizontal, Maximize2, Minimize2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface Suggestion {
@@ -43,6 +43,7 @@ function PetAvatar({ size = 56, floating = true }: { size?: number; floating?: b
 export function ChatWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [autoExplainedSlug, setAutoExplainedSlug] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function ChatWidget() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading, open]);
+  }, [messages, loading, open, expanded]);
 
   const productSlug = pathname.startsWith("/products/") ? pathname.replace("/products/", "").split("/")[0] : "";
   const categorySlug =
@@ -106,12 +107,6 @@ export function ChatWidget() {
     await sendPrompt(txt);
   };
 
-  const quickPrompts = productSlug
-    ? ["Máy này hợp với ai?", "Pin và màn hình ổn không?", "Có trả góp 0% không?"]
-    : categorySlug === "dien-thoai"
-    ? ["Điện thoại pin trâu dễ dùng", "Máy chụp ảnh đẹp tầm 10 triệu"]
-    : ["Gợi ý điện thoại dễ dùng", "Laptop văn phòng bền nhẹ"];
-
   return (
     <motion.div
       drag
@@ -125,7 +120,9 @@ export function ChatWidget() {
             initial={{ opacity: 0, scale: 0.9, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 16 }}
-            className="flex h-[510px] w-[360px] flex-col overflow-hidden rounded-3xl border border-zinc-700 bg-zinc-950/95 shadow-2xl backdrop-blur-xl sm:w-[390px]"
+            className={`flex flex-col overflow-hidden rounded-3xl border border-zinc-700 bg-zinc-950/95 shadow-2xl backdrop-blur-xl transition-[width,height] duration-200 ${
+              expanded ? "h-[82vh] max-h-[760px] w-[min(92vw,680px)]" : "h-[520px] w-[min(92vw,400px)]"
+            }`}
           >
             <div className="flex cursor-grab items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-4 py-3 active:cursor-grabbing">
               <div className="flex items-center gap-2.5">
@@ -139,15 +136,29 @@ export function ChatWidget() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <GripHorizontal className="h-4 w-4 text-zinc-500" />
-                <button onClick={() => setOpen(false)} className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white">
+              <div className="flex items-center gap-1.5">
+                <GripHorizontal className="mr-1 h-4 w-4 text-zinc-500" />
+                <button
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  title={expanded ? "Thu gọn khung chat" : "Mở rộng khung chat"}
+                  aria-label={expanded ? "Thu gọn khung chat" : "Mở rộng khung chat"}
+                  className="rounded-lg p-1.5 text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
+                >
+                  {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Đóng khung chat"
+                  className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+            <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden p-4 text-[15px]">
               {messages.map((m, idx) => (
                 <div key={idx} className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}>
                   <div
@@ -180,20 +191,6 @@ export function ChatWidget() {
               ))}
               {loading && <p className="text-sm text-sky-300">GinPet đang trả lời...</p>}
               <div ref={messagesEndRef} />
-            </div>
-
-            {/* Quick context-aware prompts */}
-            <div className="flex gap-1.5 overflow-x-auto border-t border-zinc-900 px-3 py-2">
-              {quickPrompts.map((qp) => (
-                <button
-                  key={qp}
-                  type="button"
-                  onClick={() => sendPrompt(qp)}
-                  className="shrink-0 whitespace-nowrap rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs text-zinc-200 hover:border-sky-400 hover:text-white"
-                >
-                  {qp}
-                </button>
-              ))}
             </div>
 
             <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-zinc-800 p-3">
