@@ -8,6 +8,7 @@ import com.ginova.common.RateLimitFilter;
 import com.ginova.hr.SystemConfig;
 import com.ginova.hr.SystemConfigRepository;
 import com.ginova.realtime.RealtimeHubService;
+import com.ginova.user.LoyaltyService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -57,6 +58,7 @@ public class VoucherGameController {
     private final UserVoucherRepository userVoucherRepo;
     private final RealtimeHubService hub;
     private final AuditService auditService;
+    private final LoyaltyService loyaltyService;
     private final ObjectMapper mapper;
 
     public VoucherGameController(
@@ -66,6 +68,7 @@ public class VoucherGameController {
             UserVoucherRepository userVoucherRepo,
             RealtimeHubService hub,
             AuditService auditService,
+            LoyaltyService loyaltyService,
             ObjectMapper mapper
     ) {
         this.configRepo = configRepo;
@@ -74,6 +77,7 @@ public class VoucherGameController {
         this.userVoucherRepo = userVoucherRepo;
         this.hub = hub;
         this.auditService = auditService;
+        this.loyaltyService = loyaltyService;
         this.mapper = mapper;
     }
 
@@ -173,6 +177,7 @@ public class VoucherGameController {
         log.setRewardLabel(chosen.label());
         log.setVoucherCode(awardedCode);
         spinRepo.save(log);
+        loyaltyService.awardPoints(userId, 20, "GAME_SPIN", "Thưởng +20 điểm tham gia Vòng Quay Săn Voucher");
 
         if (wonVoucher) {
             hub.notifyUser(userId, "Trúng thưởng Săn Voucher!", msg, "VOUCHER", "/cart");

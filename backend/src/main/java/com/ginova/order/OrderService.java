@@ -10,6 +10,7 @@ import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
 import com.ginova.common.PiiCryptoService;
 import com.ginova.realtime.RealtimeHubService;
+import com.ginova.user.LoyaltyService;
 import com.ginova.voucher.Voucher;
 import com.ginova.voucher.VoucherService;
 import jakarta.validation.constraints.NotBlank;
@@ -76,6 +77,7 @@ public class OrderService {
     private final AuditService auditService;
     private final VoucherService voucherService;
     private final RealtimeHubService hub;
+    private final LoyaltyService loyaltyService;
 
     public OrderService(
             OrderRepository orderRepo,
@@ -85,7 +87,8 @@ public class OrderService {
             PiiCryptoService piiCrypto,
             AuditService auditService,
             VoucherService voucherService,
-            RealtimeHubService hub
+            RealtimeHubService hub,
+            LoyaltyService loyaltyService
     ) {
         this.orderRepo = orderRepo;
         this.cartRepo = cartRepo;
@@ -95,6 +98,7 @@ public class OrderService {
         this.auditService = auditService;
         this.voucherService = voucherService;
         this.hub = hub;
+        this.loyaltyService = loyaltyService;
     }
 
     @Transactional
@@ -166,6 +170,8 @@ public class OrderService {
         }
 
         cartItemRepo.deleteAll(selected);
+        int earnedPts = (int) Math.max(10L, saved.getTotalAmount().longValue() / 100_000L);
+        loyaltyService.awardPoints(userId, earnedPts, "ORDER", "Tích +" + earnedPts + " điểm từ đơn hàng " + saved.getOrderCode());
         auditService.log(userId, "CUSTOMER", "ORDER_CREATED", "ORDER", saved.getOrderCode(),
                 "Total=" + saved.getTotalAmount() + ", risk=" + saved.getRiskScore(), ip);
         hub.notifyUser(userId,

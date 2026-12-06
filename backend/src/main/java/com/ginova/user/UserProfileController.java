@@ -28,6 +28,8 @@ public class UserProfileController {
     private final OrderRepository orderRepo;
     private final UserVoucherRepository userVoucherRepo;
     private final CustomerFeedbackRepository feedbackRepo;
+    private final PointTransactionRepository pointTxRepo;
+    private final LoyaltyService loyaltyService;
     private final PiiCryptoService piiCrypto;
     private final PasswordEncoder passwordEncoder;
 
@@ -37,6 +39,8 @@ public class UserProfileController {
             OrderRepository orderRepo,
             UserVoucherRepository userVoucherRepo,
             CustomerFeedbackRepository feedbackRepo,
+            PointTransactionRepository pointTxRepo,
+            LoyaltyService loyaltyService,
             PiiCryptoService piiCrypto,
             PasswordEncoder passwordEncoder
     ) {
@@ -45,6 +49,8 @@ public class UserProfileController {
         this.orderRepo = orderRepo;
         this.userVoucherRepo = userVoucherRepo;
         this.feedbackRepo = feedbackRepo;
+        this.pointTxRepo = pointTxRepo;
+        this.loyaltyService = loyaltyService;
         this.piiCrypto = piiCrypto;
         this.passwordEncoder = passwordEncoder;
     }
@@ -57,8 +63,12 @@ public class UserProfileController {
             long totalOrders,
             java.math.BigDecimal totalSpent,
             long activeVouchers,
-            long feedbackCount
+            long feedbackCount,
+            LoyaltyService.VipStatus vip,
+            List<PointTransaction> pointHistory
     ) {}
+
+    public record RedeemReq(@NotBlank String rewardKey) {}
 
     public record UpdateProfileReq(
             @NotBlank @Size(min = 2, max = 120) String fullName,
@@ -90,17 +100,26 @@ public class UserProfileController {
         java.math.BigDecimal spent = validOrders.stream()
                 .map(o -> o.getTotalAmount())
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
-        String tier = spent.compareTo(new java.math.BigDecimal("50000000")) >= 0 ? "KIM CƯƠNG"
-                : spent.compareTo(new java.math.BigDecimal("15000000")) >= 0 ? "VÀNG"
-                : "BẠC";
+        LoyaltyService.VipStatus vip = loyaltyService.computeVipStatus(u.getRewardPoints(), spent);
+        List<PointTransaction> txHistory = pointTxRepo.findTop20ByUserIdOrderByCreatedAtDesc(userId);
         long activeVouchers = userVoucherRepo.findByUserIdOrderByClaimedAtDesc(userId).stream()
                 .filter(uv -> uv.getUsedAt() == null)
                 .count();
         long feedbackCount = feedbackRepo.findByUserIdOrderByCreatedAtDesc(userId).size();
         return ResponseEntity.ok(ApiResponse.ok(new ProfileOverview(
-                u.getFullName(), u.getEmail(), u.getPhone(), tier,
-                orders.size(), spent, activeVouchers, feedbackCount
+                u.getFullName(), u.getEmail(), u.getPhone(), vip.vipName(),
+                orders.size(), spent, activeVouchers, feedbackCount, vip, txHistory
         )));
+    }
+
+    @PostMapping("/points/redeem")
+    public ResponseEntity<ApiResponse<LoyaltyService.RedeemResult>> redeemPoints(
+            @Valid @RequestBody RedeemReq req,
+            Authentication auth
+    ) {
+        Long userId = (Long) auth.getPrincipal();
+        LoyaltyService.RedeemResult res = loyaltyService.redeemPoints(userId, req.rewardKey());
+        return ResponseEntity.ok(ApiResponse.ok("Đã đổi " + res.voucherTitle() + " (" + res.voucherCode() + ")!", res));
     }
 
     @PatchMapping("/profile")

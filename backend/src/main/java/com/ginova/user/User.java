@@ -37,6 +37,9 @@ public class User {
     @Column(nullable = false)
     private int failedLoginAttempts = 0;
 
+    @Column(nullable = false)
+    private int rewardPoints = 150;
+
     private Instant lockedUntil;
 
     @Column(nullable = false)
@@ -69,6 +72,8 @@ public class User {
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public int getFailedLoginAttempts() { return failedLoginAttempts; }
     public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
+    public int getRewardPoints() { return rewardPoints; }
+    public void setRewardPoints(int rewardPoints) { this.rewardPoints = rewardPoints; }
     public Instant getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
     public Instant getCreatedAt() { return createdAt; }

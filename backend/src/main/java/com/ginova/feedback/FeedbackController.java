@@ -5,6 +5,7 @@ import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
 import com.ginova.common.RateLimitFilter;
 import com.ginova.realtime.RealtimeHubService;
+import com.ginova.user.LoyaltyService;
 import com.ginova.user.User;
 import com.ginova.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,17 +28,20 @@ public class FeedbackController {
     private final UserRepository userRepo;
     private final RealtimeHubService hub;
     private final AuditService auditService;
+    private final LoyaltyService loyaltyService;
 
     public FeedbackController(
             CustomerFeedbackRepository feedbackRepo,
             UserRepository userRepo,
             RealtimeHubService hub,
-            AuditService auditService
+            AuditService auditService,
+            LoyaltyService loyaltyService
     ) {
         this.feedbackRepo = feedbackRepo;
         this.userRepo = userRepo;
         this.hub = hub;
         this.auditService = auditService;
+        this.loyaltyService = loyaltyService;
     }
 
     public record CreateFeedbackReq(
@@ -73,6 +77,7 @@ public class FeedbackController {
         fb.setContent(req.content().trim());
         fb.setStatus("NEW");
         CustomerFeedback saved = feedbackRepo.save(fb);
+        loyaltyService.awardPoints(userId, 50, "FEEDBACK", "Thưởng +50 điểm khi gửi góp ý dịch vụ");
 
         hub.notifyRoles(
                 Set.of("STAFF", "ADMIN", "OWNER"),

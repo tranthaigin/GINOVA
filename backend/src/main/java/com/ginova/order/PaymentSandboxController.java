@@ -5,6 +5,7 @@ import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
 import com.ginova.common.RateLimitFilter;
 import com.ginova.realtime.RealtimeHubService;
+import com.ginova.user.LoyaltyService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -44,17 +45,20 @@ public class PaymentSandboxController {
     private final OrderService orderService;
     private final RealtimeHubService hub;
     private final AuditService auditService;
+    private final LoyaltyService loyaltyService;
 
     public PaymentSandboxController(
             OrderRepository orderRepo,
             OrderService orderService,
             RealtimeHubService hub,
-            AuditService auditService
+            AuditService auditService,
+            LoyaltyService loyaltyService
     ) {
         this.orderRepo = orderRepo;
         this.orderService = orderService;
         this.hub = hub;
         this.auditService = auditService;
+        this.loyaltyService = loyaltyService;
     }
 
     @GetMapping("/sandbox/{orderCode}")
@@ -122,6 +126,7 @@ public class PaymentSandboxController {
                 order.setStatus("CONFIRMED");
             }
             Order saved = orderRepo.save(order);
+            loyaltyService.awardPoints(saved.getUserId(), 30, "ONLINE_PAY", "Thưởng +30 điểm thanh toán trực tuyến đơn " + saved.getOrderCode());
             auditService.log(userId, "CUSTOMER", "SANDBOX_PAYMENT_SUCCESS", "ORDER", saved.getOrderCode(),
                     "method=" + saved.getPaymentMethod(), RateLimitFilter.extractIp(httpReq));
 
