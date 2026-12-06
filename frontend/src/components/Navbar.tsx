@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Search,
   ShoppingBag,
-  Package,
-  LogOut,
   User as UserIcon,
   Smartphone,
   Laptop,
@@ -24,6 +22,7 @@ import {
 import { GinovaLogo } from "./GinovaLogo";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "./NotificationBell";
+import { UserAvatarMenu } from "./UserAvatarMenu";
 
 const NAV_CATEGORIES = [
   { label: "Điện thoại", href: "/home?category=dien-thoai", icon: <Smartphone className="h-5 w-5 text-sky-400" /> },
@@ -37,7 +36,7 @@ const NAV_CATEGORIES = [
 ];
 
 export function Navbar() {
-  const { user, cartCount, logout } = useAuth();
+  const { user, cartCount } = useAuth();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
@@ -125,29 +124,9 @@ export function Navbar() {
           </Link>
 
           {user ? (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2.5">
               <NotificationBell />
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-sky-400"
-              >
-                <UserIcon className="h-4 w-4 shrink-0 text-sky-400" />
-                <span className="hidden md:inline max-w-[120px] truncate">{user.fullName}</span>
-              </Link>
-              <Link
-                href="/orders"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500"
-              >
-                <Package className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span className="hidden xl:inline">Đơn hàng</span>
-              </Link>
-              <button
-                onClick={logout}
-                title="Đăng xuất"
-                className="inline-flex shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-2.5 text-zinc-300 transition hover:border-red-500/50 hover:text-red-400"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
+              <UserAvatarMenu />
             </div>
           ) : (
             <Link

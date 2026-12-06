@@ -37,6 +37,7 @@ import { useAuth } from "@/context/AuthContext";
 import { GinovaLogo } from "@/components/GinovaLogo";
 import { NotificationBell } from "@/components/NotificationBell";
 import { OpsChatPanel } from "@/components/OpsChatPanel";
+import { UserAvatarMenu } from "@/components/UserAvatarMenu";
 import { VoucherItem } from "@/app/vouchers/page";
 
 interface MaskedCustomer {
@@ -316,7 +317,7 @@ export default function StaffPage() {
           </nav>
         </div>
 
-        <div className="space-y-3 border-t border-zinc-800 pt-4">
+        <div className="border-t border-zinc-800 pt-4">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5">
             <p className="truncate text-sm font-bold text-white">{user.fullName}</p>
             <p className="truncate text-xs text-zinc-400">{user.email}</p>
@@ -327,12 +328,6 @@ export default function StaffPage() {
               </span>
             </div>
           </div>
-          <button
-            onClick={logout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 py-2.5 text-sm font-semibold text-zinc-200 hover:border-rose-500/50 hover:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" /> Đăng xuất
-          </button>
         </div>
       </aside>
 
@@ -372,6 +367,7 @@ export default function StaffPage() {
               const t = new URL("http://localhost" + url).searchParams.get("tab") as StaffTab | null;
               if (t) setTab(t);
             }} />
+            <UserAvatarMenu onSelectTab={(t) => setTab(t as StaffTab)} />
           </div>
         </header>
 
