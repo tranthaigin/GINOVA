@@ -225,7 +225,7 @@ export default function CartPage() {
 
             {addresses.length > 0 && (
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-xs text-sky-300">
+                <span className="whitespace-nowrap inline-flex items-center gap-1 text-xs text-sky-300">
                   <MapPin className="h-3.5 w-3.5" /> Chọn nhanh từ Sổ địa chỉ:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -281,7 +281,7 @@ export default function CartPage() {
             {/* Voucher Section */}
             <div className="space-y-2 border-t border-zinc-800 pt-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-rose-300">
+                <span className="whitespace-nowrap inline-flex items-center gap-1 font-semibold text-rose-300">
                   <Ticket className="h-3.5 w-3.5" /> Mã giảm giá GINOVA
                 </span>
                 <Link href="/vouchers" className="text-sky-300 hover:underline">Săn mã</Link>

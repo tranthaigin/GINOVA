@@ -108,7 +108,7 @@ export default function OrdersPage() {
                   {(o.status === "PENDING" || o.status === "CONFIRMED") && (
                     <button
                       onClick={() => cancelOrder(o.id)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/20"
+                      className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/20"
                     >
                       <XCircle className="h-3.5 w-3.5" /> Hủy đơn
                     </button>

@@ -74,7 +74,7 @@ export default function VouchersPage() {
       <div className="relative overflow-hidden rounded-3xl border border-rose-500/40 bg-gradient-to-r from-rose-950/90 via-zinc-900 to-amber-950/70 p-6 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-3 py-1 text-xs font-bold text-white">
+            <span className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-3 py-1 text-xs font-bold text-white">
               <Sparkles className="h-3.5 w-3.5" /> SỰ KIỆN SĂN VOUCHER GINOVA
             </span>
             <h1 className="text-2xl font-extrabold text-white sm:text-4xl">
@@ -102,8 +102,8 @@ export default function VouchersPage() {
 
       {msg && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-sm text-emerald-200">
-          <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> {msg}</span>
-          <Link href="/cart" className="inline-flex items-center gap-1 font-semibold text-white underline">
+          <span className="whitespace-nowrap inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> {msg}</span>
+          <Link href="/cart" className="whitespace-nowrap inline-flex items-center gap-1 font-semibold text-white underline">
             Vào giỏ hàng <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -172,7 +172,7 @@ export default function VouchersPage() {
                     ) : v.claimedByMe ? (
                       <Link
                         href="/cart"
-                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                        className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
                       >
                         Dùng ngay
                       </Link>
@@ -180,7 +180,7 @@ export default function VouchersPage() {
                       <button
                         onClick={() => claim(v.id)}
                         disabled={soldOut}
-                        className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-500 disabled:bg-zinc-800 disabled:text-zinc-500"
+                        className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-500 disabled:bg-zinc-800 disabled:text-zinc-500"
                       >
                         <Zap className="h-3.5 w-3.5" />
                         {soldOut ? "Hết lượt" : "Lưu ngay"}

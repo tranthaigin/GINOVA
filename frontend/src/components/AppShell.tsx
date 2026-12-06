@@ -13,24 +13,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isAdminRoute = pathname.startsWith("/admin");
   const isStaffRoute = pathname.startsWith("/staff");
+  const isProtectedCustomerRoute =
+    pathname.startsWith("/cart") ||
+    pathname.startsWith("/orders") ||
+    pathname.startsWith("/profile");
   const isWorkspaceRoute = isAdminRoute || isStaffRoute;
 
   useEffect(() => {
-    if (loading || !user) return;
+    if (loading) return;
+
+    if (!user) {
+      if (isWorkspaceRoute || isProtectedCustomerRoute) {
+        router.replace("/login");
+      }
+      return;
+    }
+
     if (user.role === "ADMIN" && !isAdminRoute) {
       router.replace("/admin");
     } else if (user.role === "STAFF" && !isStaffRoute) {
       router.replace("/staff");
-    } else if (user.role === "CUSTOMER" && (isAdminRoute || isStaffRoute)) {
+    } else if (user.role === "CUSTOMER" && isWorkspaceRoute) {
       router.replace("/home");
     }
-  }, [user, loading, isAdminRoute, isStaffRoute, router]);
+  }, [user, loading, isAdminRoute, isStaffRoute, isWorkspaceRoute, isProtectedCustomerRoute, router]);
 
   if (isWorkspaceRoute) {
+    if (loading || !user || (isAdminRoute && user.role !== "ADMIN") || (isStaffRoute && user.role !== "STAFF")) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">
+          Đang kiểm tra quyền truy cập...
+        </div>
+      );
+    }
     return <>{children}</>;
   }
 
-  // Block flashing customer UI while redirecting Admin/Staff
   if (user && (user.role === "ADMIN" || user.role === "STAFF")) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">
@@ -42,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
-      <main className="min-h-[calc(100vh-160px)]">{children}</main>
+      <main className="min-h-[calc(100vh-180px)]">{children}</main>
       <footer className="border-t border-zinc-900 bg-zinc-950 py-8 text-center text-xs text-zinc-400">
         <p>© {new Date().getFullYear()} GINOVA Store · Hotline 1800 6868 · Bảo hành chính hãng toàn quốc.</p>
       </footer>

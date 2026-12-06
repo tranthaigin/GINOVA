@@ -175,7 +175,7 @@ export default function StaffPage() {
                     : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
-                <span className="inline-flex items-center gap-2.5">
+                <span className="whitespace-nowrap inline-flex items-center gap-2.5">
                   {item.icon}
                   {item.label}
                 </span>
@@ -371,12 +371,12 @@ export default function StaffPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-900 text-zinc-300">
                     <tr>
-                      <th className="p-3">Mã đơn</th>
-                      <th className="p-3">Khách nhận</th>
-                      <th className="p-3">SĐT (ẩn)</th>
-                      <th className="p-3">Tổng tiền</th>
-                      <th className="p-3">Trạng thái</th>
-                      <th className="p-3">Thao tác CSKH</th>
+                      <th className="whitespace-nowrap p-3">Mã đơn</th>
+                      <th className="whitespace-nowrap p-3">Khách nhận</th>
+                      <th className="whitespace-nowrap p-3">SĐT (ẩn)</th>
+                      <th className="whitespace-nowrap p-3">Tổng tiền</th>
+                      <th className="whitespace-nowrap p-3">Trạng thái</th>
+                      <th className="whitespace-nowrap p-3">Thao tác CSKH</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -402,7 +402,7 @@ export default function StaffPage() {
                           {(o.status === "PENDING" || o.status === "CONFIRMED") && (
                             <button
                               onClick={() => assistCancelOrder(o.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-red-300 hover:bg-red-500/20"
+                              className="whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-red-300 hover:bg-red-500/20"
                             >
                               <XCircle className="h-3.5 w-3.5" /> Hỗ trợ hủy
                             </button>
@@ -433,11 +433,11 @@ export default function StaffPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-900 text-zinc-300">
                     <tr>
-                      <th className="p-3">Sản phẩm</th>
-                      <th className="p-3">SKU</th>
-                      <th className="p-3">Hãng</th>
-                      <th className="p-3">Giá niêm yết</th>
-                      <th className="p-3">Tồn kho</th>
+                      <th className="whitespace-nowrap p-3">Sản phẩm</th>
+                      <th className="whitespace-nowrap p-3">SKU</th>
+                      <th className="whitespace-nowrap p-3">Hãng</th>
+                      <th className="whitespace-nowrap p-3">Giá niêm yết</th>
+                      <th className="whitespace-nowrap p-3">Tồn kho</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -474,11 +474,11 @@ export default function StaffPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-900 text-zinc-300">
                     <tr>
-                      <th className="p-3">ID</th>
-                      <th className="p-3">Họ tên</th>
-                      <th className="p-3">Email (ẩn)</th>
-                      <th className="p-3">SĐT (ẩn)</th>
-                      <th className="p-3">Xác thực</th>
+                      <th className="whitespace-nowrap p-3">ID</th>
+                      <th className="whitespace-nowrap p-3">Họ tên</th>
+                      <th className="whitespace-nowrap p-3">Email (ẩn)</th>
+                      <th className="whitespace-nowrap p-3">SĐT (ẩn)</th>
+                      <th className="whitespace-nowrap p-3">Xác thực</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">

@@ -71,7 +71,7 @@ function SectionBlock({ title, href, quickBrands, items, highlight }: SectionBlo
         </div>
         <Link
           href={href}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-sky-300 transition hover:text-sky-200"
+          className="whitespace-nowrap inline-flex items-center gap-1 text-sm font-semibold text-sky-300 transition hover:text-sky-200"
         >
           Xem tất cả <ChevronRight className="h-4 w-4" />
         </Link>
@@ -319,7 +319,7 @@ function StorefrontContent() {
               {activeFilterCount > 0 && (
                 <button
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
+                  className="whitespace-nowrap inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Đặt lại
                 </button>

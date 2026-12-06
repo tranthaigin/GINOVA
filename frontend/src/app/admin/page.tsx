@@ -344,7 +344,7 @@ export default function AdminPage() {
                     : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
-                <span className="inline-flex items-center gap-2.5">
+                <span className="whitespace-nowrap inline-flex items-center gap-2.5">
                   {item.icon}
                   {item.label}
                 </span>
@@ -455,19 +455,19 @@ export default function AdminPage() {
                 <span className="text-xs font-bold uppercase tracking-wider text-sky-400">Tự động hóa vận hành:</span>
                 <button
                   onClick={() => runAutomation("/api/admin/automation/auto-triage-orders")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
                 >
                   <Zap className="h-3.5 w-3.5" /> Tự động duyệt đơn an toàn
                 </button>
                 <button
                   onClick={() => runAutomation("/api/admin/automation/auto-restock")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:border-sky-500"
+                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:border-sky-500"
                 >
                   <PackagePlus className="h-3.5 w-3.5 text-emerald-400" /> Tự động nhập bù hàng sắp hết
                 </button>
                 <button
                   onClick={() => runAutomation("/api/admin/automation/apply-smart-clearance")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:border-indigo-500"
+                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:border-indigo-500"
                 >
                   <TrendingUp className="h-3.5 w-3.5 text-indigo-400" /> Tối ưu giá kích cầu tồn kho cao
                 </button>
@@ -504,10 +504,10 @@ export default function AdminPage() {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-zinc-950 text-zinc-400">
                         <tr>
-                          <th className="p-3">Sản phẩm</th>
-                          <th className="p-3">Kho</th>
-                          <th className="p-3">Mức độ</th>
-                          <th className="p-3">Đề xuất</th>
+                          <th className="whitespace-nowrap p-3">Sản phẩm</th>
+                          <th className="whitespace-nowrap p-3">Kho</th>
+                          <th className="whitespace-nowrap p-3">Mức độ</th>
+                          <th className="whitespace-nowrap p-3">Đề xuất</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800">
@@ -586,7 +586,7 @@ export default function AdminPage() {
                 </div>
                 <button
                   onClick={openNewProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
                 >
                   <Plus className="h-4 w-4" /> Thêm sản phẩm mới
                 </button>
@@ -596,12 +596,12 @@ export default function AdminPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-900 text-zinc-300">
                     <tr>
-                      <th className="p-3">Sản phẩm</th>
-                      <th className="p-3">Ngành hàng</th>
-                      <th className="p-3">Giá bán</th>
-                      <th className="p-3">Kho</th>
-                      <th className="p-3">Trạng thái</th>
-                      <th className="p-3">Thao tác</th>
+                      <th className="whitespace-nowrap p-3">Sản phẩm</th>
+                      <th className="whitespace-nowrap p-3">Ngành hàng</th>
+                      <th className="whitespace-nowrap p-3">Giá bán</th>
+                      <th className="whitespace-nowrap p-3">Kho</th>
+                      <th className="whitespace-nowrap p-3">Trạng thái</th>
+                      <th className="whitespace-nowrap p-3">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -626,10 +626,10 @@ export default function AdminPage() {
                         </td>
                         <td className="p-3">
                           <div className="flex items-center gap-2">
-                            <button onClick={() => openEditProduct(p)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-sky-500">
+                            <button onClick={() => openEditProduct(p)} className="whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-sky-500">
                               <Pencil className="h-3 w-3" /> Sửa
                             </button>
-                            <button onClick={() => toggleProduct(p.id)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-300 hover:border-amber-500">
+                            <button onClick={() => toggleProduct(p.id)} className="whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-300 hover:border-amber-500">
                               {p.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                               {p.active ? "Ẩn" : "Hiện"}
                             </button>
@@ -650,11 +650,11 @@ export default function AdminPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-900 text-zinc-300">
                     <tr>
-                      <th className="p-3">Ngành hàng</th>
-                      <th className="p-3">Slug</th>
-                      <th className="p-3">Số mẫu</th>
-                      <th className="p-3">Tổng tồn kho</th>
-                      <th className="p-3">Giá trị kho</th>
+                      <th className="whitespace-nowrap p-3">Ngành hàng</th>
+                      <th className="whitespace-nowrap p-3">Slug</th>
+                      <th className="whitespace-nowrap p-3">Số mẫu</th>
+                      <th className="whitespace-nowrap p-3">Tổng tồn kho</th>
+                      <th className="whitespace-nowrap p-3">Giá trị kho</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -696,7 +696,7 @@ export default function AdminPage() {
                     setBanner(`Đã phát hành sự kiện Flash Voucher ${v.code}`);
                     loadAll();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
                 >
                   <Zap className="h-3.5 w-3.5" /> Tự động tạo Flash Event 24H
                 </button>
@@ -784,12 +784,12 @@ export default function AdminPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-zinc-900 text-zinc-300">
                   <tr>
-                    <th className="p-3">Mã đơn</th>
-                    <th className="p-3">Người nhận</th>
-                    <th className="p-3">Tổng tiền</th>
-                    <th className="p-3">Risk Score</th>
-                    <th className="p-3">Trạng thái</th>
-                    <th className="p-3">Điều chỉnh</th>
+                    <th className="whitespace-nowrap p-3">Mã đơn</th>
+                    <th className="whitespace-nowrap p-3">Người nhận</th>
+                    <th className="whitespace-nowrap p-3">Tổng tiền</th>
+                    <th className="whitespace-nowrap p-3">Risk Score</th>
+                    <th className="whitespace-nowrap p-3">Trạng thái</th>
+                    <th className="whitespace-nowrap p-3">Điều chỉnh</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -831,12 +831,12 @@ export default function AdminPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-zinc-900 text-zinc-300">
                   <tr>
-                    <th className="p-3">ID</th>
-                    <th className="p-3">Họ tên</th>
-                    <th className="p-3">Email</th>
-                    <th className="p-3">Vai trò</th>
-                    <th className="p-3">Trạng thái khóa</th>
-                    <th className="p-3">Thao tác</th>
+                    <th className="whitespace-nowrap p-3">ID</th>
+                    <th className="whitespace-nowrap p-3">Họ tên</th>
+                    <th className="whitespace-nowrap p-3">Email</th>
+                    <th className="whitespace-nowrap p-3">Vai trò</th>
+                    <th className="whitespace-nowrap p-3">Trạng thái khóa</th>
+                    <th className="whitespace-nowrap p-3">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -903,12 +903,12 @@ export default function AdminPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-zinc-900 text-zinc-300">
                   <tr>
-                    <th className="p-3">Thời gian</th>
-                    <th className="p-3">Role</th>
-                    <th className="p-3">Hành động</th>
-                    <th className="p-3">Đối tượng</th>
-                    <th className="p-3">Chi tiết</th>
-                    <th className="p-3">IP</th>
+                    <th className="whitespace-nowrap p-3">Thời gian</th>
+                    <th className="whitespace-nowrap p-3">Role</th>
+                    <th className="whitespace-nowrap p-3">Hành động</th>
+                    <th className="whitespace-nowrap p-3">Đối tượng</th>
+                    <th className="whitespace-nowrap p-3">Chi tiết</th>
+                    <th className="whitespace-nowrap p-3">IP</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800 bg-zinc-950">
@@ -951,7 +951,7 @@ export default function AdminPage() {
               <input required type="number" value={pReorder} onChange={(e) => setPReorder(e.target.value)} placeholder="Ngưỡng nhập bù" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
               <textarea rows={2} value={pDesc} onChange={(e) => setPDesc(e.target.value)} placeholder="Mô tả" className="col-span-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
             </div>
-            <label className="inline-flex items-center gap-2 text-zinc-300">
+            <label className="whitespace-nowrap inline-flex items-center gap-2 text-zinc-300">
               <input type="checkbox" checked={pHot} onChange={(e) => setPHot(e.target.checked)} className="accent-sky-500" /> Đánh dấu Hot / Sale
             </label>
             <div className="flex justify-end gap-2 pt-2">
