@@ -3,7 +3,20 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingBag, ShieldCheck, Headset, Package, LogOut, User as UserIcon } from "lucide-react";
+import {
+  Search,
+  ShoppingBag,
+  ShieldCheck,
+  Headset,
+  Package,
+  LogOut,
+  User as UserIcon,
+  Smartphone,
+  Laptop,
+  Headphones,
+  Flame,
+  PhoneCall,
+} from "lucide-react";
 import { GinovaLogo } from "./GinovaLogo";
 import { useAuth } from "@/context/AuthContext";
 
@@ -18,81 +31,102 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
+      {/* Top utility bar */}
+      <div className="border-b border-zinc-900 bg-zinc-950 text-[11px] text-zinc-400">
+        <div className="mx-auto flex h-8 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1 text-zinc-300">
+              <PhoneCall className="h-3 w-3 text-sky-400" /> Hotline: <strong className="text-white">1800 6868</strong>
+            </span>
+            <span className="hidden sm:inline">· Giao nhanh 2H nội thành · Thu cũ đổi mới trợ giá cao</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href="/orders" className="hover:text-white">Tra cứu đơn hàng</Link>
+            <Link href="/orders#support" className="hidden sm:inline hover:text-white">Chính sách bảo hành</Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main navigation bar */}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="shrink-0">
           <GinovaLogo size={32} />
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-400 md:flex">
-          <Link href="/?category=dien-thoai" className="transition hover:text-white">
-            Điện thoại
+        <nav className="hidden items-center gap-1 text-[13px] font-medium text-zinc-300 lg:flex">
+          <Link href="/?category=dien-thoai" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Smartphone className="h-4 w-4 text-sky-400" /> Điện thoại
           </Link>
-          <Link href="/?category=laptop" className="transition hover:text-white">
-            Laptop
+          <Link href="/?category=laptop" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Laptop className="h-4 w-4 text-indigo-400" /> Laptop
           </Link>
-          <Link href="/?category=phu-kien" className="transition hover:text-white">
-            Phụ kiện
+          <Link href="/?category=phu-kien" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Headphones className="h-4 w-4 text-emerald-400" /> Phụ kiện
+          </Link>
+          <Link href="/?hot=true" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-rose-400 transition hover:bg-rose-500/10">
+            <Flame className="h-4 w-4" /> Deal Hot
           </Link>
         </nav>
 
-        <form onSubmit={handleSearch} className="relative hidden max-w-xs flex-1 sm:block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+        <form onSubmit={handleSearch} className="relative flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm iPhone, ROG, Logitech..."
-            className="w-full rounded-full border border-zinc-800 bg-zinc-900/90 py-1.5 pl-9 pr-4 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-sky-500"
+            placeholder="Bạn cần tìm máy gì? (iPhone 16, S25 Ultra, ROG...)"
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-10 pr-4 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-sky-500"
           />
         </form>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
           {user?.role === "ADMIN" && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-400 transition hover:bg-sky-500/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-400 transition hover:bg-sky-500/20"
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Admin</span>
+              <ShieldCheck className="h-4 w-4" />
+              <span className="hidden xl:inline">Quản trị</span>
             </Link>
           )}
           {(user?.role === "STAFF" || user?.role === "ADMIN") && (
             <Link
               href="/staff"
-              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-500/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/20"
             >
-              <Headset className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">CSKH</span>
+              <Headset className="h-4 w-4" />
+              <span className="hidden xl:inline">CSKH</span>
             </Link>
           )}
 
           <Link
             href="/cart"
-            className="relative inline-flex items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+            className="relative inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white"
             aria-label="Giỏ hàng"
           >
-            <ShoppingBag className="h-4 w-4" />
+            <ShoppingBag className="h-4 w-4 text-sky-400" />
+            <span className="hidden sm:inline">Giỏ hàng</span>
             {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-zinc-950">
+              <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
                 {cartCount}
               </span>
             )}
           </Link>
 
           {user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 href="/orders"
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700"
               >
-                <Package className="h-3.5 w-3.5 text-sky-400" />
-                <span className="hidden md:inline">{user.fullName}</span>
+                <Package className="h-4 w-4 text-emerald-400" />
+                <span className="hidden md:inline max-w-[110px] truncate">{user.fullName}</span>
               </Link>
               <button
                 onClick={logout}
                 title="Đăng xuất"
-                className="inline-flex items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 p-2 text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
+                className="inline-flex items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 p-2 text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -100,10 +134,10 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-sky-400"
             >
-              <UserIcon className="h-3.5 w-3.5" />
-              Đăng nhập
+              <UserIcon className="h-4 w-4" />
+              <span>Đăng nhập</span>
             </Link>
           )}
         </div>

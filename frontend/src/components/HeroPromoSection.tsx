@@ -8,11 +8,11 @@ import { ChevronLeft, ChevronRight, Flame, Zap } from "lucide-react";
 const BANNERS = [
   {
     tag: "MỚI RA MẮT",
-    title: "iPhone 17 Pro Max",
-    subtitle: "Titan Tự Nhiên · Chip A19 Pro · Thu cũ trợ giá đến 3 triệu",
-    price: "34.990.000₫",
-    href: "/products/iphone-17-pro-max-256gb",
-    image: "/products/iphone17promax.png",
+    title: "iPhone 16 Pro Max",
+    subtitle: "Titan Cấp 5 · Chip A18 Pro · Thu cũ trợ giá đến 3 triệu",
+    price: "32.990.000₫",
+    href: "/products/iphone-16-pro-max-256gb",
+    image: "/products/iphone16pro.png",
     gradient: "from-sky-950/90 via-zinc-900 to-indigo-950/90",
     accent: "text-sky-400",
     btnClass: "bg-sky-500 text-zinc-950 hover:bg-sky-400",
