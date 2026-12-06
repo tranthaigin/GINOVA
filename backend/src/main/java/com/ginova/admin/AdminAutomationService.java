@@ -1,5 +1,6 @@
 package com.ginova.admin;
 
+import com.ginova.catalog.Category;
 import com.ginova.catalog.CategoryRepository;
 import com.ginova.catalog.Product;
 import com.ginova.catalog.ProductRepository;
@@ -36,8 +37,11 @@ public class AdminAutomationService {
             long pendingOrders,
             long highRiskOrders,
             long lowStockProducts,
+            long totalProducts,
             long totalCustomers
     ) {}
+
+    public record CategoryStat(Long categoryId, String name, String slug, long productCount, long totalStock, BigDecimal inventoryValue) {}
 
     public record RestockAdvice(
             Long productId,
@@ -76,8 +80,11 @@ public class AdminAutomationService {
             String description,
             String specsJson,
             String imageUrl,
-            boolean hot
+            boolean hot,
+            Boolean active
     ) {}
+
+    public record UpsertCategoryReq(@NotBlank String name, @NotBlank String slug, String description) {}
 
     public record AdminUserView(Long id, String fullName, String email, String role, boolean emailVerified, int failedLoginAttempts, boolean locked) {}
 
@@ -136,7 +143,42 @@ public class AdminAutomationService {
         long lowStock = products.stream().filter(p -> p.isActive() && p.getStock() <= p.getReorderPoint()).count();
         long customers = userRepo.findAll().stream().filter(u -> u.getRole() == Role.CUSTOMER).count();
 
-        return new DashboardSummary(revenue, profit, orders.size(), pending, highRisk, lowStock, customers);
+        return new DashboardSummary(revenue, profit, orders.size(), pending, highRisk, lowStock, products.size(), customers);
+    }
+
+    public List<CategoryStat> getCategoryStats() {
+        List<Category> cats = categoryRepo.findAll();
+        List<Product> products = productRepo.findAll();
+        List<CategoryStat> stats = new ArrayList<>();
+        for (Category c : cats) {
+            List<Product> catProds = products.stream()
+                    .filter(p -> p.getCategory() != null && p.getCategory().getId().equals(c.getId()))
+                    .toList();
+            long totalStock = catProds.stream().mapToLong(Product::getStock).sum();
+            BigDecimal val = catProds.stream()
+                    .map(p -> p.getPrice().multiply(BigDecimal.valueOf(p.getStock())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            stats.add(new CategoryStat(c.getId(), c.getName(), c.getSlug(), catProds.size(), totalStock, val));
+        }
+        return stats;
+    }
+
+    public List<Product> listAllProducts(String q, Long categoryId) {
+        List<Product> all = productRepo.findAll().stream()
+                .sorted(Comparator.comparing(Product::getId).reversed())
+                .toList();
+        if (categoryId != null) {
+            all = all.stream().filter(p -> p.getCategory() != null && p.getCategory().getId().equals(categoryId)).toList();
+        }
+        if (q != null && !q.isBlank()) {
+            String term = q.trim().toLowerCase();
+            all = all.stream().filter(p ->
+                    p.getName().toLowerCase().contains(term) ||
+                    p.getBrand().toLowerCase().contains(term) ||
+                    p.getSku().toLowerCase().contains(term)
+            ).toList();
+        }
+        return all;
     }
 
     public List<RestockAdvice> getRestockAdvisor() {
@@ -211,10 +253,10 @@ public class AdminAutomationService {
             if (!p.isActive() || p.getPrice().compareTo(BigDecimal.ZERO) <= 0) continue;
             BigDecimal margin = p.getPrice().subtract(p.getCostPrice());
             double marginPct = margin.divide(p.getPrice(), 4, RoundingMode.HALF_UP).doubleValue() * 100.0;
-            if (p.getStock() >= p.getReorderPoint() * 3 && marginPct >= 16.0) {
+            if (p.getStock() >= p.getReorderPoint() * 3 && marginPct >= 14.0) {
                 BigDecimal promo = p.getPrice().multiply(new BigDecimal("0.92"))
                         .setScale(-4, RoundingMode.HALF_UP);
-                BigDecimal minAllowed = p.getCostPrice().multiply(new BigDecimal("1.12"));
+                BigDecimal minAllowed = p.getCostPrice().multiply(new BigDecimal("1.08"));
                 if (promo.compareTo(minAllowed) >= 0) {
                     list.add(new PricingAdvice(
                             p.getId(), p.getName(), p.getPrice(), p.getCostPrice(),
@@ -243,7 +285,7 @@ public class AdminAutomationService {
         auditService.log(adminId, "ADMIN", "AUTO_SMART_PRICING", "PRODUCT", "BATCH",
                 "Applied smart promo to " + updated + " items", ip);
         return new AutomationResult("SMART_PRICING", updated,
-                "Đã tối ưu giá bán kích cầu cho " + updated + " sản phẩm tồn kho cao (vẫn bảo toàn biên lợi nhuận >= 12%).");
+                "Đã tối ưu giá bán kích cầu cho " + updated + " sản phẩm tồn kho cao.");
     }
 
     @Transactional
@@ -251,32 +293,59 @@ public class AdminAutomationService {
         var cat = categoryRepo.findById(req.categoryId())
                 .orElseThrow(() -> new BusinessException("Danh mục không tồn tại.", HttpStatus.NOT_FOUND));
         Product p = new Product();
-        p.setName(req.name().trim());
+        applyProductFields(p, req, cat);
         p.setSlug(toSlug(req.name()) + "-" + UUID.randomUUID().toString().substring(0, 4));
-        p.setSku(req.sku().trim().toUpperCase());
-        p.setBrand(req.brand().trim());
-        p.setCategory(cat);
-        p.setPrice(req.price());
-        p.setCostPrice(req.costPrice());
-        p.setStock(req.stock());
-        p.setReorderPoint(req.reorderPoint());
-        p.setDescription(req.description());
-        p.setSpecsJson(req.specsJson());
-        p.setImageUrl(req.imageUrl());
-        p.setHot(req.hot());
-        p.setActive(true);
+        p.setActive(req.active() == null || req.active());
         Product saved = productRepo.save(p);
         auditService.log(adminId, "ADMIN", "PRODUCT_CREATED", "PRODUCT", saved.getSku(), saved.getName(), ip);
         return saved;
     }
 
     @Transactional
-    public void deactivateProduct(Long productId, Long adminId, String ip) {
-        Product p = productRepo.findById(productId)
+    public Product updateProduct(Long id, UpsertProductReq req, Long adminId, String ip) {
+        Product p = productRepo.findById(id)
                 .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
-        p.setActive(false);
-        productRepo.save(p);
-        auditService.log(adminId, "ADMIN", "PRODUCT_DEACTIVATED", "PRODUCT", p.getSku(), p.getName(), ip);
+        var cat = categoryRepo.findById(req.categoryId())
+                .orElseThrow(() -> new BusinessException("Danh mục không tồn tại.", HttpStatus.NOT_FOUND));
+        applyProductFields(p, req, cat);
+        if (req.active() != null) p.setActive(req.active());
+        Product saved = productRepo.save(p);
+        auditService.log(adminId, "ADMIN", "PRODUCT_UPDATED", "PRODUCT", saved.getSku(), saved.getName(), ip);
+        return saved;
+    }
+
+    @Transactional
+    public Product toggleProductActive(Long id, Long adminId, String ip) {
+        Product p = productRepo.findById(id)
+                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
+        p.setActive(!p.isActive());
+        Product saved = productRepo.save(p);
+        auditService.log(adminId, "ADMIN", p.isActive() ? "PRODUCT_ACTIVATED" : "PRODUCT_DEACTIVATED",
+                "PRODUCT", saved.getSku(), saved.getName(), ip);
+        return saved;
+    }
+
+    @Transactional
+    public Category createCategory(UpsertCategoryReq req, Long adminId, String ip) {
+        Category c = new Category();
+        c.setName(req.name().trim());
+        c.setSlug(toSlug(req.slug()));
+        c.setDescription(req.description());
+        Category saved = categoryRepo.save(c);
+        auditService.log(adminId, "ADMIN", "CATEGORY_CREATED", "CATEGORY", saved.getSlug(), saved.getName(), ip);
+        return saved;
+    }
+
+    @Transactional
+    public Category updateCategory(Long id, UpsertCategoryReq req, Long adminId, String ip) {
+        Category c = categoryRepo.findById(id)
+                .orElseThrow(() -> new BusinessException("Danh mục không tồn tại.", HttpStatus.NOT_FOUND));
+        c.setName(req.name().trim());
+        c.setSlug(toSlug(req.slug()));
+        c.setDescription(req.description());
+        Category saved = categoryRepo.save(c);
+        auditService.log(adminId, "ADMIN", "CATEGORY_UPDATED", "CATEGORY", saved.getSlug(), saved.getName(), ip);
+        return saved;
     }
 
     public List<OrderService.OrderView> getAllOrdersFullPii() {
@@ -330,6 +399,21 @@ public class AdminAutomationService {
 
     public List<AuditLog> recentAuditLogs() {
         return auditLogRepo.findTop50ByOrderByCreatedAtDesc();
+    }
+
+    private void applyProductFields(Product p, UpsertProductReq req, Category cat) {
+        p.setName(req.name().trim());
+        p.setSku(req.sku().trim().toUpperCase());
+        p.setBrand(req.brand().trim());
+        p.setCategory(cat);
+        p.setPrice(req.price());
+        p.setCostPrice(req.costPrice());
+        p.setStock(req.stock());
+        p.setReorderPoint(req.reorderPoint());
+        p.setDescription(req.description());
+        p.setSpecsJson(req.specsJson());
+        p.setImageUrl(req.imageUrl());
+        p.setHot(req.hot());
     }
 
     private String toSlug(String input) {

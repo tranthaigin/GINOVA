@@ -1,6 +1,7 @@
 package com.ginova.admin;
 
 import com.ginova.admin.AdminAutomationService.*;
+import com.ginova.catalog.Category;
 import com.ginova.catalog.Product;
 import com.ginova.common.ApiResponse;
 import com.ginova.common.AuditLog;
@@ -41,6 +42,11 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.ok(adminService.getDashboardSummary()));
     }
 
+    @GetMapping("/analytics/categories")
+    public ResponseEntity<ApiResponse<List<CategoryStat>>> categoryStats() {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.getCategoryStats()));
+    }
+
     @GetMapping("/automation/restock-advisor")
     public ResponseEntity<ApiResponse<List<RestockAdvice>>> restockAdvisor() {
         return ResponseEntity.ok(ApiResponse.ok(adminService.getRestockAdvisor()));
@@ -69,6 +75,14 @@ public class AdminController {
                 adminService.applySmartClearance((Long) auth.getPrincipal(), RateLimitFilter.extractIp(req))));
     }
 
+    @GetMapping("/products")
+    public ResponseEntity<ApiResponse<List<Product>>> listProducts(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Long categoryId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.listAllProducts(q, categoryId)));
+    }
+
     @PostMapping("/products")
     public ResponseEntity<ApiResponse<Product>> createProduct(
             @Valid @RequestBody UpsertProductReq req,
@@ -79,14 +93,46 @@ public class AdminController {
                 adminService.createProduct(req, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq))));
     }
 
-    @DeleteMapping("/products/{id}")
-    public ResponseEntity<ApiResponse<Void>> deactivateProduct(
+    @PutMapping("/products/{id}")
+    public ResponseEntity<ApiResponse<Product>> updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody UpsertProductReq req,
+            Authentication auth,
+            HttpServletRequest httpReq
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật sản phẩm.",
+                adminService.updateProduct(id, req, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq))));
+    }
+
+    @PatchMapping("/products/{id}/toggle")
+    public ResponseEntity<ApiResponse<Product>> toggleProduct(
             @PathVariable Long id,
             Authentication auth,
             HttpServletRequest httpReq
     ) {
-        adminService.deactivateProduct(id, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq));
-        return ResponseEntity.ok(ApiResponse.ok("Đã ẩn sản phẩm.", null));
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật trạng thái hiển thị.",
+                adminService.toggleProductActive(id, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq))));
+    }
+
+    @PostMapping("/categories")
+    public ResponseEntity<ApiResponse<Category>> createCategory(
+            @Valid @RequestBody UpsertCategoryReq req,
+            Authentication auth,
+            HttpServletRequest httpReq
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã thêm danh mục.",
+                adminService.createCategory(req, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq))));
+    }
+
+    @PutMapping("/categories/{id}")
+    public ResponseEntity<ApiResponse<Category>> updateCategory(
+            @PathVariable Long id,
+            @Valid @RequestBody UpsertCategoryReq req,
+            Authentication auth,
+            HttpServletRequest httpReq
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật danh mục.",
+                adminService.updateCategory(id, req, (Long) auth.getPrincipal(), RateLimitFilter.extractIp(httpReq))));
     }
 
     @GetMapping("/orders")
