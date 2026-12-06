@@ -32,6 +32,8 @@ import { apiFetch, formatVND } from "@/lib/api";
 import {
   Category,
   CustomerFeedbackItem,
+  FlashSaleCampaignItem,
+  FlashSalePolicy,
   GameWheelConfig,
   OrderView,
   PageResult,
@@ -154,6 +156,8 @@ export default function AdminPage() {
   const [hr, setHr] = useState<AdminHrOverview | null>(null);
   const [rateCfg, setRateCfg] = useState<PayrollRateConfig | null>(null);
   const [gameCfg, setGameCfg] = useState<GameWheelConfig | null>(null);
+  const [flashPolicy, setFlashPolicy] = useState<FlashSalePolicy | null>(null);
+  const [flashCampaigns, setFlashCampaigns] = useState<FlashSaleCampaignItem[]>([]);
 
   const [banner, setBanner] = useState("");
   const [err, setErr] = useState("");
@@ -190,7 +194,7 @@ export default function AdminPage() {
 
   const loadAll = async () => {
     try {
-      const [s, cs, r, p, prodsPage, cats, o, u, t, fb, v, l, hrData, gCfg] = await Promise.all([
+      const [s, cs, r, p, prodsPage, cats, o, u, t, fb, v, l, hrData, gCfg, fsData] = await Promise.all([
         apiFetch<DashboardSummary>("/api/admin/dashboard"),
         apiFetch<CategoryStat[]>("/api/admin/analytics/categories"),
         apiFetch<RestockAdvice[]>("/api/admin/automation/restock-advisor"),
@@ -205,6 +209,7 @@ export default function AdminPage() {
         apiFetch<AuditLog[]>("/api/admin/audit-logs"),
         apiFetch<AdminHrOverview>("/api/admin/hr/overview").catch(() => null),
         apiFetch<GameWheelConfig>("/api/admin/game/config").catch(() => null),
+        apiFetch<{ policy: FlashSalePolicy; campaigns: FlashSaleCampaignItem[] }>("/api/admin/flash-sales/schedule").catch(() => null),
       ]);
       setSummary(s);
       setCatStats(cs);
@@ -228,6 +233,10 @@ export default function AdminPage() {
         setRateCfg(hrData.rateConfig);
       }
       if (gCfg) setGameCfg(gCfg);
+      if (fsData) {
+        setFlashPolicy(fsData.policy);
+        setFlashCampaigns(fsData.campaigns || []);
+      }
     } catch {
       // ignore
     }
@@ -1000,6 +1009,130 @@ export default function AdminPage() {
                     >
                       Lưu cấu hình Game
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Automated Daily Flash Sale Schedule */}
+              {flashPolicy && (
+                <div className="space-y-5 border-t border-zinc-800 pt-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-white">Lịch Flash Sale Tự Động Hằng Ngày</h3>
+                      <p className="text-sm text-zinc-400">
+                        Hệ thống tự động luân phiên sản phẩm, tạo khung giờ vàng và phát hành mã giảm giá mỗi ngày lúc 00:02.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white">
+                        <input
+                          type="checkbox"
+                          checked={flashPolicy.enabled}
+                          onChange={(e) => setFlashPolicy({ ...flashPolicy, enabled: e.target.checked })}
+                          className="accent-emerald-400"
+                        />
+                        Tự động xếp lịch hằng ngày
+                      </label>
+                      {[
+                        { id: "GENTLE", label: "2 ca/ngày · 10%", slots: 2, disc: 10 },
+                        { id: "STANDARD", label: "4 ca/ngày · 15%", slots: 4, disc: 15 },
+                        { id: "MEGA", label: "Siêu hội 4 ca · 25%", slots: 4, disc: 25 },
+                      ].map((pr) => (
+                        <button
+                          key={pr.id}
+                          onClick={() => setFlashPolicy({ ...flashPolicy, preset: pr.id, slotsPerDay: pr.slots, discountPercent: pr.disc })}
+                          className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
+                            flashPolicy.preset === pr.id ? "bg-rose-500 text-white" : "bg-zinc-900 text-zinc-200"
+                          }`}
+                        >
+                          {pr.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-5 rounded-2xl bg-zinc-900/50 p-5 md:grid-cols-3">
+                    <div>
+                      <div className="mb-1 flex justify-between text-sm">
+                        <span className="text-zinc-300">Mức giảm Flash Sale</span>
+                        <strong className="text-rose-400">{flashPolicy.discountPercent}%</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={5}
+                        max={40}
+                        step={5}
+                        value={flashPolicy.discountPercent}
+                        onChange={(e) => setFlashPolicy({ ...flashPolicy, preset: "CUSTOM", discountPercent: Number(e.target.value) })}
+                        className="w-full accent-rose-500"
+                      />
+                    </div>
+                    <div>
+                      <div className="mb-1 flex justify-between text-sm">
+                        <span className="text-zinc-300">Số sản phẩm mỗi khung giờ</span>
+                        <strong className="text-sky-400">{flashPolicy.productsPerSlot} máy</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={4}
+                        max={16}
+                        step={2}
+                        value={flashPolicy.productsPerSlot}
+                        onChange={(e) => setFlashPolicy({ ...flashPolicy, preset: "CUSTOM", productsPerSlot: Number(e.target.value) })}
+                        className="w-full accent-sky-400"
+                      />
+                    </div>
+                    <div className="flex items-end justify-end gap-2">
+                      <button
+                        onClick={async () => {
+                          const res = await apiFetch<{ policy: FlashSalePolicy; campaigns: FlashSaleCampaignItem[] }>("/api/admin/flash-sales/policy", {
+                            method: "PUT",
+                            body: JSON.stringify(flashPolicy),
+                          });
+                          setFlashPolicy(res.policy);
+                          setFlashCampaigns(res.campaigns || []);
+                          setBanner("Đã cập nhật quy tắc & lịch Flash Sale tự động 7 ngày tới!");
+                        }}
+                        className="w-full rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-500"
+                      >
+                        Lưu & Áp dụng lịch tự động
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-2xl border border-zinc-800">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-zinc-900 text-zinc-300">
+                        <tr>
+                          <th className="p-3.5">Ngày</th>
+                          <th className="p-3.5">Khung giờ</th>
+                          <th className="p-3.5">Mã Voucher tự động</th>
+                          <th className="p-3.5">Mức giảm</th>
+                          <th className="p-3.5">Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-800 bg-zinc-950">
+                        {flashCampaigns.slice(0, 12).map((c) => (
+                          <tr key={c.id}>
+                            <td className="p-3.5 font-mono text-white">{c.saleDate}</td>
+                            <td className="p-3.5 font-semibold text-sky-300">{c.slotLabel}</td>
+                            <td className="p-3.5 font-mono font-bold text-rose-300">{c.voucherCode}</td>
+                            <td className="p-3.5 font-bold">{c.discountPercent}%</td>
+                            <td className="p-3.5">
+                              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                c.status === "LIVE"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : c.status === "ENDED"
+                                  ? "bg-zinc-800 text-zinc-400"
+                                  : "bg-amber-500/20 text-amber-300"
+                              }`}>
+                                {c.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}

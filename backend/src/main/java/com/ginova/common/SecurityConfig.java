@@ -54,7 +54,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/catalog/**", "/api/vouchers/events", "/api/vouchers/game/config").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/catalog/**", "/api/vouchers/events", "/api/vouchers/game/config", "/api/flash-sales/today").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/chat/**").permitAll()
                 .requestMatchers("/api/admin/**").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/staff/**").hasAnyRole("OWNER", "ADMIN", "STAFF")

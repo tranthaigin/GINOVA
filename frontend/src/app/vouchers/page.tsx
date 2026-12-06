@@ -7,7 +7,8 @@ import { motion } from "framer-motion";
 import { Ticket, Zap, CheckCircle2, Clock, Sparkles, ArrowRight, Gift, RotateCw } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { PublicGameConfig } from "@/types";
+import { FlashSlotView, PublicGameConfig, TodayFlashSaleView } from "@/types";
+import { ProductCard } from "@/components/ProductCard";
 
 export interface VoucherItem {
   id: number;
@@ -48,18 +49,30 @@ export default function VouchersPage() {
   const router = useRouter();
   const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
   const [game, setGame] = useState<GameStatusView | null>(null);
+  const [flashToday, setFlashToday] = useState<TodayFlashSaleView | null>(null);
+  const [selectedSlotIdx, setSelectedSlotIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [spinning, setSpinning] = useState(false);
   const [wheelDeg, setWheelDeg] = useState(0);
   const [spinResult, setSpinResult] = useState<string>("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(5 * 3600 + 18 * 60 + 40);
+  const [secondsLeft, setSecondsLeft] = useState(0);
 
   const load = () => {
     Promise.all([
       apiFetch<VoucherItem[]>("/api/vouchers/events").then(setVouchers).catch(() => {}),
       apiFetch<GameStatusView>("/api/vouchers/game/config").then(setGame).catch(() => {}),
+      apiFetch<TodayFlashSaleView>("/api/flash-sales/today")
+        .then((fs) => {
+          setFlashToday(fs);
+          if (fs?.liveSlot) {
+            setSecondsLeft(fs.liveSlot.secondsLeft || 0);
+            const idx = fs.todaySlots.findIndex((s) => s.id === fs.liveSlot?.id);
+            if (idx >= 0) setSelectedSlotIdx(idx);
+          }
+        })
+        .catch(() => {}),
     ]).finally(() => setLoading(false));
   };
 
@@ -152,9 +165,12 @@ export default function VouchersPage() {
 
           <div className="rounded-2xl border border-white/10 bg-black/40 p-4 text-center backdrop-blur">
             <p className="mb-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-300">
-              <Clock className="h-4 w-4" /> Khung giờ vàng kết thúc sau
+              <Clock className="h-4 w-4" />{" "}
+              {flashToday?.liveSlot
+                ? `Khung ${flashToday.liveSlot.slotLabel} · Giảm ${flashToday.liveSlot.discountPercent}%`
+                : "Khung giờ vàng hôm nay"}
             </p>
-            <div className="flex items-center gap-2 text-lg font-extrabold">
+            <div className="flex items-center justify-center gap-2 text-lg font-extrabold">
               <span className="rounded-lg bg-rose-600 px-3 py-1.5 font-mono text-white">{hrs}</span>
               <span className="text-zinc-300">:</span>
               <span className="rounded-lg bg-rose-600 px-3 py-1.5 font-mono text-white">{mins}</span>
@@ -164,6 +180,51 @@ export default function VouchersPage() {
           </div>
         </div>
       </div>
+
+      {/* Automated Daily Flash Sale Schedule Slots */}
+      {flashToday && flashToday.todaySlots.length > 0 && (() => {
+        const activeTabSlot: FlashSlotView = flashToday.todaySlots[selectedSlotIdx] || flashToday.todaySlots[0];
+        return (
+          <section className="space-y-5 rounded-3xl border border-rose-500/30 bg-zinc-900/50 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-white">Lịch Flash Sale Tự Động Hôm Nay</h2>
+                <p className="text-sm text-zinc-300">
+                  Hệ thống tự động mở khung giờ săn deal mỗi ngày · Mã phiên này:{" "}
+                  <span className="font-mono font-bold text-rose-300">{activeTabSlot.voucherCode}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {flashToday.todaySlots.map((sl, idx) => (
+                  <button
+                    key={sl.id}
+                    type="button"
+                    onClick={() => setSelectedSlotIdx(idx)}
+                    className={`rounded-2xl border px-4 py-2.5 text-left transition ${
+                      idx === selectedSlotIdx
+                        ? "border-rose-500 bg-rose-600 text-white"
+                        : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-zinc-500"
+                    }`}
+                  >
+                    <p className="font-mono text-sm font-extrabold">{sl.slotLabel}</p>
+                    <p className="text-[11px] font-semibold opacity-90">
+                      {sl.status === "LIVE" ? "ĐANG DIỄN RA" : sl.status === "ENDED" ? "ĐÃ KẾT THÚC" : "SẮP MỞ"}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activeTabSlot.products && activeTabSlot.products.length > 0 && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {activeTabSlot.products.slice(0, 4).map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {msg && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3.5 text-sm font-medium text-emerald-200">

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { apiFetch } from "@/lib/api";
-import { Category, PageResult, Product } from "@/types";
+import { Category, PageResult, Product, TodayFlashSaleView } from "@/types";
 import { HeroPromoSection } from "@/components/HeroPromoSection";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -151,6 +151,8 @@ function StorefrontContent() {
   const [filterOpen, setFilterOpen] = useState(false);
 
   const [homeSections, setHomeSections] = useState<Record<string, Product[]>>({});
+  const [flashToday, setFlashToday] = useState<TodayFlashSaleView | null>(null);
+  const [flashSeconds, setFlashSeconds] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const [page, setPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
@@ -190,15 +192,23 @@ function StorefrontContent() {
   };
 
   useEffect(() => {
+    const t = setInterval(() => setFlashSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     if (!isFilteredView) {
-      apiFetch<Record<string, Product[]>>("/api/catalog/home-sections")
-        .then((data) => {
-          if (active) setHomeSections(data || {});
-        })
-        .catch(() => {
-          if (active) setHomeSections({});
+      Promise.all([
+        apiFetch<Record<string, Product[]>>("/api/catalog/home-sections").catch(() => ({})),
+        apiFetch<TodayFlashSaleView>("/api/flash-sales/today").catch(() => null),
+      ])
+        .then(([data, fs]) => {
+          if (!active) return;
+          setHomeSections(data || {});
+          setFlashToday(fs);
+          if (fs?.liveSlot) setFlashSeconds(fs.liveSlot.secondsLeft || 0);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -261,7 +271,16 @@ function StorefrontContent() {
   };
 
   if (!isFilteredView) {
-    const hotDeals = homeSections["hot"] || [];
+    const hotDeals =
+      flashToday?.liveSlot?.products && flashToday.liveSlot.products.length > 0
+        ? flashToday.liveSlot.products
+        : homeSections["hot"] || [];
+    const fh = String(Math.floor(flashSeconds / 3600)).padStart(2, "0");
+    const fm = String(Math.floor((flashSeconds % 3600) / 60)).padStart(2, "0");
+    const fs = String(flashSeconds % 60).padStart(2, "0");
+    const flashTitle = flashToday?.liveSlot
+      ? `🔥 Flash Sale ${flashToday.liveSlot.slotLabel} · Còn ${fh}:${fm}:${fs}`
+      : "🔥 Flash Sale & Deal Hot";
     const phones = homeSections["dien-thoai"] || [];
     const laptops = homeSections["laptop"] || [];
     const tablets = homeSections["may-tinh-bang"] || [];
@@ -317,8 +336,8 @@ function StorefrontContent() {
           ) : (
             <>
               <SectionBlock
-                title="🔥 Flash Sale & Deal Hot"
-                href="/home?hot=true"
+                title={flashTitle}
+                href="/vouchers"
                 items={hotDeals}
                 highlight
               />

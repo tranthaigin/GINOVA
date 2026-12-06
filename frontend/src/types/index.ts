@@ -200,3 +200,43 @@ export interface PublicGameConfig {
   showRateToCustomer: boolean;
   slots: PublicWheelSlot[];
 }
+
+export interface FlashSalePolicy {
+  enabled: boolean;
+  preset: string;
+  slotsPerDay: number;
+  discountPercent: number;
+  productsPerSlot: number;
+  autoIssueVoucher: boolean;
+}
+
+export interface FlashSaleCampaignItem {
+  id: number;
+  saleDate: string;
+  slotLabel: string;
+  startsAt: string;
+  endsAt: string;
+  discountPercent: number;
+  voucherCode: string;
+  status: "SCHEDULED" | "LIVE" | "ENDED";
+}
+
+export interface FlashSlotView {
+  id: number;
+  saleDate: string;
+  slotLabel: string;
+  startsAt: string;
+  endsAt: string;
+  discountPercent: number;
+  voucherCode: string;
+  status: "SCHEDULED" | "LIVE" | "ENDED";
+  secondsLeft: number;
+  products: Product[];
+}
+
+export interface TodayFlashSaleView {
+  autoEnabled: boolean;
+  discountPercent: number;
+  liveSlot: FlashSlotView | null;
+  todaySlots: FlashSlotView[];
+}
