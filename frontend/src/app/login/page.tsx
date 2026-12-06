@@ -85,7 +85,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       setSession(data.accessToken, data.user);
-      if (data.user.role === "ADMIN") router.push("/admin");
+      if (data.user.role === "OWNER" || data.user.role === "ADMIN") router.push("/admin");
       else if (data.user.role === "STAFF") router.push("/staff");
       else router.push("/home");
     } catch (e: unknown) {

@@ -382,16 +382,28 @@ public class AdminAutomationService {
     }
 
     @Transactional
-    public AdminUserView updateUserRoleOrUnlock(Long targetUserId, Role newRole, boolean unlock, Long adminId, String ip) {
+    public AdminUserView updateUserRoleOrUnlock(Long targetUserId, Role newRole, boolean unlock, Long actorId, String ip) {
+        User actor = userRepo.findById(actorId)
+                .orElseThrow(() -> new BusinessException("Tài khoản thao tác không tồn tại.", HttpStatus.UNAUTHORIZED));
         User u = userRepo.findById(targetUserId)
                 .orElseThrow(() -> new BusinessException("User không tồn tại.", HttpStatus.NOT_FOUND));
-        if (newRole != null) u.setRole(newRole);
+
+        if (newRole != null && newRole != u.getRole()) {
+            if (actor.getRole() != Role.OWNER) {
+                if (u.getRole() == Role.OWNER || u.getRole() == Role.ADMIN || newRole == Role.OWNER || newRole == Role.ADMIN) {
+                    throw new BusinessException("Chỉ tài khoản OWNER mới có quyền cấp hoặc thay đổi vai trò ADMIN/OWNER.", HttpStatus.FORBIDDEN);
+                }
+            } else if (u.getId().equals(actor.getId()) && newRole != Role.OWNER) {
+                throw new BusinessException("Không thể tự hạ quyền tài khoản OWNER đang đăng nhập.");
+            }
+            u.setRole(newRole);
+        }
         if (unlock) {
             u.setFailedLoginAttempts(0);
             u.setLockedUntil(null);
         }
         User saved = userRepo.save(u);
-        auditService.log(adminId, "ADMIN", "USER_UPDATED", "USER", String.valueOf(saved.getId()),
+        auditService.log(actorId, actor.getRole().name(), "USER_UPDATED", "USER", String.valueOf(saved.getId()),
                 "role=" + saved.getRole() + ", unlock=" + unlock, ip);
         return new AdminUserView(saved.getId(), saved.getFullName(), saved.getEmail(), saved.getRole().name(),
                 saved.isEmailVerified(), saved.getFailedLoginAttempts(), false);

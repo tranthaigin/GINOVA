@@ -153,26 +153,26 @@ export default function StaffPage() {
     : tickets;
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-zinc-950 text-sm text-zinc-100">
       {/* Left Fixed Staff Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-4 lg:flex">
+      <aside className="hidden w-72 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
         <div className="space-y-6">
           <div className="px-2">
-            <GinovaLogo size={30} />
-            <span className="mt-2 inline-block rounded-md bg-indigo-500/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+            <GinovaLogo size={32} />
+            <span className="mt-2.5 inline-block rounded-md bg-indigo-500/20 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-indigo-300">
               Staff Support Workspace
             </span>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${
+                className={`whitespace-nowrap flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium transition ${
                   tab === item.id
                     ? "bg-indigo-500 text-white font-semibold"
-                    : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                    : "text-zinc-200 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
                 <span className="whitespace-nowrap inline-flex items-center gap-2.5">

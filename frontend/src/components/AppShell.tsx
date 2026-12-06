@@ -29,8 +29,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (user.role === "ADMIN" && !isAdminRoute) {
-      router.replace("/admin");
+    if (user.role === "OWNER" || user.role === "ADMIN") {
+      if (!isAdminRoute) router.replace("/admin");
     } else if (user.role === "STAFF" && !isStaffRoute) {
       router.replace("/staff");
     } else if (user.role === "CUSTOMER" && isWorkspaceRoute) {
@@ -39,7 +39,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, loading, isAdminRoute, isStaffRoute, isWorkspaceRoute, isProtectedCustomerRoute, router]);
 
   if (isWorkspaceRoute) {
-    if (loading || !user || (isAdminRoute && user.role !== "ADMIN") || (isStaffRoute && user.role !== "STAFF")) {
+    const canAdmin = user && (user.role === "OWNER" || user.role === "ADMIN");
+    if (loading || !user || (isAdminRoute && !canAdmin) || (isStaffRoute && user.role !== "STAFF")) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">
           Đang kiểm tra quyền truy cập...
@@ -49,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  if (user && (user.role === "ADMIN" || user.role === "STAFF")) {
+  if (user && (user.role === "OWNER" || user.role === "ADMIN" || user.role === "STAFF")) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">
         Đang chuyển hướng về không gian làm việc...

@@ -12,6 +12,7 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { apiFetch } from "@/lib/api";
 import { Category, Product } from "@/types";
 import { HeroPromoSection } from "@/components/HeroPromoSection";
@@ -43,11 +44,15 @@ interface SectionBlockProps {
 function SectionBlock({ title, href, quickBrands, items, highlight }: SectionBlockProps) {
   if (items.length === 0) return null;
   return (
-    <section
+    <motion.section
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
       className={`rounded-3xl p-4 sm:p-6 ${
         highlight
-          ? "border border-rose-500/30 bg-gradient-to-b from-rose-950/30 to-zinc-950"
-          : "border border-zinc-800/70 bg-zinc-900/30"
+          ? "border border-rose-500/35 bg-gradient-to-b from-rose-950/35 to-zinc-950 shadow-lg shadow-rose-500/5"
+          : "border border-zinc-800/80 bg-zinc-900/35"
       }`}
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -82,7 +87,7 @@ function SectionBlock({ title, href, quickBrands, items, highlight }: SectionBlo
           <ProductCard key={p.id} product={p} />
         ))}
       </div>
-    </section>
+    </motion.section>
   );
 }
 

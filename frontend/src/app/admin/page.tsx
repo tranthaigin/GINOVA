@@ -76,7 +76,7 @@ interface AdminUser {
   id: number;
   fullName: string;
   email: string;
-  role: "ADMIN" | "STAFF" | "CUSTOMER";
+  role: "OWNER" | "ADMIN" | "STAFF" | "CUSTOMER";
   emailVerified: boolean;
   failedLoginAttempts: number;
   locked: boolean;
@@ -178,11 +178,11 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
-    if (!authLoading && (!user || user.role !== "ADMIN")) {
+    if (!authLoading && (!user || (user.role !== "OWNER" && user.role !== "ADMIN"))) {
       router.replace("/login");
       return;
     }
-    if (user?.role === "ADMIN") loadAll();
+    if (user?.role === "OWNER" || user?.role === "ADMIN") loadAll();
   }, [user, authLoading, router]);
 
   const runAutomation = async (endpoint: string) => {
@@ -322,26 +322,28 @@ export default function AdminPage() {
   const maxCatValue = Math.max(...catStats.map((c) => Number(c.inventoryValue)), 1);
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-zinc-950 text-sm text-zinc-100">
       {/* Left Fixed Enterprise Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-4 lg:flex">
+      <aside className="hidden w-72 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-5 lg:flex">
         <div className="space-y-6">
           <div className="px-2">
-            <GinovaLogo size={30} />
-            <span className="mt-2 inline-block rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
-              Admin Command Center
+            <GinovaLogo size={32} />
+            <span className={`mt-2.5 inline-block rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${
+              user.role === "OWNER" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/15 text-sky-300"
+            }`}>
+              {user.role === "OWNER" ? "Owner Supreme Console" : "Admin Command Center"}
             </span>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${
+                className={`whitespace-nowrap flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium transition ${
                   tab === item.id
                     ? "bg-sky-500 text-zinc-950 font-semibold"
-                    : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                    : "text-zinc-200 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
                 <span className="whitespace-nowrap inline-flex items-center gap-2.5">
@@ -828,53 +830,69 @@ export default function AdminPage() {
 
           {tab === "users" && (
             <div className="overflow-x-auto rounded-2xl border border-zinc-800">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-900 text-zinc-300">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-zinc-900 text-zinc-200">
                   <tr>
-                    <th className="whitespace-nowrap p-3">ID</th>
-                    <th className="whitespace-nowrap p-3">Họ tên</th>
-                    <th className="whitespace-nowrap p-3">Email</th>
-                    <th className="whitespace-nowrap p-3">Vai trò</th>
-                    <th className="whitespace-nowrap p-3">Trạng thái khóa</th>
-                    <th className="whitespace-nowrap p-3">Thao tác</th>
+                    <th className="whitespace-nowrap p-3.5">ID</th>
+                    <th className="whitespace-nowrap p-3.5">Họ tên</th>
+                    <th className="whitespace-nowrap p-3.5">Email</th>
+                    <th className="whitespace-nowrap p-3.5">Vai trò</th>
+                    <th className="whitespace-nowrap p-3.5">Trạng thái khóa</th>
+                    <th className="whitespace-nowrap p-3.5">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800 bg-zinc-950">
-                  {users.map((u) => (
-                    <tr key={u.id}>
-                      <td className="p-3 text-zinc-500">#{u.id}</td>
-                      <td className="p-3 font-medium text-white">{u.fullName}</td>
-                      <td className="p-3 text-zinc-300">{u.email}</td>
-                      <td className="p-3">
-                        <select
-                          value={u.role}
-                          onChange={(e) => updateUser(u.id, e.target.value, false)}
-                          className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-sky-300"
-                        >
-                          <option value="CUSTOMER">CUSTOMER</option>
-                          <option value="STAFF">STAFF</option>
-                          <option value="ADMIN">ADMIN</option>
-                        </select>
-                      </td>
-                      <td className="p-3">
-                        {u.locked ? (
-                          <span className="text-red-400">Đang bị khóa ({u.failedLoginAttempts} lần sai)</span>
-                        ) : (
-                          <span className="text-emerald-400">Bình thường</span>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        {(u.locked || u.failedLoginAttempts > 0) && (
-                          <button
-                            onClick={() => updateUser(u.id, u.role, true)}
-                            className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-sky-300 hover:bg-sky-500/30"
-                          >
-                            Mở khóa
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {users.map((u) => {
+                    const isProtectedForAdmin = user.role !== "OWNER" && (u.role === "OWNER" || u.role === "ADMIN");
+                    return (
+                      <tr key={u.id}>
+                        <td className="p-3.5 text-zinc-400">#{u.id}</td>
+                        <td className="p-3.5 font-medium text-white">{u.fullName}</td>
+                        <td className="p-3.5 text-zinc-200">{u.email}</td>
+                        <td className="p-3.5">
+                          {isProtectedForAdmin ? (
+                            <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300">
+                              {u.role} (Chỉ OWNER chỉnh)
+                            </span>
+                          ) : (
+                            <select
+                              value={u.role}
+                              onChange={async (e) => {
+                                try {
+                                  await updateUser(u.id, e.target.value, false);
+                                } catch (err: unknown) {
+                                  setBanner(err instanceof Error ? err.message : "Không có quyền thay đổi vai trò này.");
+                                }
+                              }}
+                              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-sky-300"
+                            >
+                              <option value="CUSTOMER">CUSTOMER</option>
+                              <option value="STAFF">STAFF</option>
+                              {user.role === "OWNER" && <option value="ADMIN">ADMIN</option>}
+                              {user.role === "OWNER" && <option value="OWNER">OWNER</option>}
+                            </select>
+                          )}
+                        </td>
+                        <td className="p-3.5">
+                          {u.locked ? (
+                            <span className="text-red-400">Đang bị khóa ({u.failedLoginAttempts} lần sai)</span>
+                          ) : (
+                            <span className="text-emerald-300">Bình thường</span>
+                          )}
+                        </td>
+                        <td className="p-3.5">
+                          {(u.locked || u.failedLoginAttempts > 0) && (
+                            <button
+                              onClick={() => updateUser(u.id, u.role, true)}
+                              className="whitespace-nowrap rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/30"
+                            >
+                              Mở khóa
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Flame, Check, Star } from "lucide-react";
+import { motion } from "framer-motion";
 import { Product } from "@/types";
 import { apiFetch, formatVND } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -53,7 +54,11 @@ export function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <SpotlightCard className="group flex flex-col justify-between p-4">
+    <motion.div
+      whileHover={{ y: -5, transition: { type: "spring", stiffness: 320, damping: 22 } }}
+      className="h-full"
+    >
+      <SpotlightCard className="group flex h-full flex-col justify-between p-4 shadow-lg shadow-black/30 hover:shadow-sky-500/10">
       <Link href={`/products/${product.slug}`} className="block">
         {/* Top badges row */}
         <div className="mb-3 flex items-center justify-between gap-2">
@@ -127,12 +132,13 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           onClick={handleAdd}
           disabled={adding || product.stock <= 0}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-zinc-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-zinc-950 transition hover:scale-105 hover:bg-sky-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
           aria-label="Thêm vào giỏ"
         >
           {added ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
         </button>
       </div>
     </SpotlightCard>
+    </motion.div>
   );
 }

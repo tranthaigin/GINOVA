@@ -10,7 +10,7 @@ export default function RootRedirectPage() {
 
   useEffect(() => {
     if (loading) return;
-    if (user?.role === "ADMIN") router.replace("/admin");
+    if (user?.role === "OWNER" || user?.role === "ADMIN") router.replace("/admin");
     else if (user?.role === "STAFF") router.replace("/staff");
     else router.replace("/home");
   }, [user, loading, router]);

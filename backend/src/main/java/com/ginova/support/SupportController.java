@@ -93,7 +93,7 @@ public class SupportController {
 
     // --- STAFF & ADMIN SUPPORT CONSOLE ---
     @GetMapping("/staff/summary")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<StaffSummary>> summary() {
         var allTickets = ticketRepo.findAll();
         var allOrders = orderRepo.findAll();
@@ -105,7 +105,7 @@ public class SupportController {
     }
 
     @GetMapping("/staff/tickets")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<List<SupportTicket>>> allTickets(@RequestParam(required = false) String status) {
         List<SupportTicket> list = ticketRepo.findAllByOrderByCreatedAtDesc();
         if (status != null && !status.isBlank()) {
@@ -115,7 +115,7 @@ public class SupportController {
     }
 
     @PatchMapping("/staff/tickets/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<SupportTicket>> updateTicket(
             @PathVariable Long id,
             @Valid @RequestBody UpdateTicketReq req,
@@ -134,7 +134,7 @@ public class SupportController {
     }
 
     @GetMapping("/staff/orders")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<List<OrderService.OrderView>>> lookupOrders(
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String status
@@ -156,7 +156,7 @@ public class SupportController {
     }
 
     @PatchMapping("/staff/orders/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<OrderService.OrderView>> staffAdvanceOrder(
             @PathVariable Long id,
             @Valid @RequestBody StaffOrderStatusReq req,
@@ -180,7 +180,7 @@ public class SupportController {
     }
 
     @PostMapping("/staff/orders/{id}/cancel")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     @Transactional
     public ResponseEntity<ApiResponse<OrderService.OrderView>> staffAssistCancel(
             @PathVariable Long id,
@@ -205,7 +205,7 @@ public class SupportController {
     }
 
     @GetMapping("/staff/products")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<List<Product>>> lookupProducts(@RequestParam(defaultValue = "") String q) {
         List<Product> items = q.isBlank()
                 ? productRepo.findByActiveTrueOrderByHotDescIdDesc().stream().limit(40).toList()
@@ -214,7 +214,7 @@ public class SupportController {
     }
 
     @GetMapping("/staff/customers")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<List<MaskedCustomerLookup>>> lookupCustomers(@RequestParam(defaultValue = "") String q) {
         var users = (q.isBlank()
                 ? userRepo.findAll()
@@ -235,7 +235,7 @@ public class SupportController {
     }
 
     @GetMapping("/staff/vouchers")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
     public ResponseEntity<ApiResponse<List<Voucher>>> lookupVouchers() {
         return ResponseEntity.ok(ApiResponse.ok(
                 voucherRepo.findByActiveTrueAndExpiresAtAfterOrderByCreatedAtDesc(Instant.now())));

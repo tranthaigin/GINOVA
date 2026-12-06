@@ -20,6 +20,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        seedUser("Ginova Owner", "owner@ginova.vn", "0900000000", "Owner@12345", Role.OWNER);
         seedUser("Ginova Admin", "admin@ginova.vn", "0900000001", "Admin@12345", Role.ADMIN);
         seedUser("Ginova Staff", "staff@ginova.vn", "0900000002", "Staff@12345", Role.STAFF);
         seedUser("Khách hàng Mẫu", "customer@ginova.vn", "0900000003", "Customer@123", Role.CUSTOMER);
