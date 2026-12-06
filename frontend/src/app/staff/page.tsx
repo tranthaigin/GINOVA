@@ -15,9 +15,11 @@ import {
   CheckCircle2,
   Clock,
   Truck,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
-import { OrderView, Product, SupportTicket } from "@/types";
+import { OrderView, PageResult, Product, SupportTicket } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { GinovaLogo } from "@/components/GinovaLogo";
 import { VoucherItem } from "@/app/vouchers/page";
@@ -53,25 +55,46 @@ export default function StaffPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [prodQuery, setProdQuery] = useState("");
+  const [prodPage, setProdPage] = useState(0);
+  const [prodMeta, setProdMeta] = useState({ totalElements: 0, totalPages: 1, hasNext: false });
   const [customers, setCustomers] = useState<MaskedCustomer[]>([]);
   const [custQuery, setCustQuery] = useState("");
   const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
   const [banner, setBanner] = useState("");
 
+  const loadProductsPage = async (pageNum: number, query = prodQuery) => {
+    const params = new URLSearchParams();
+    params.set("page", String(pageNum));
+    params.set("size", "20");
+    if (query.trim()) params.set("q", query.trim());
+    const res = await apiFetch<PageResult<Product>>(`/api/staff/products?${params.toString()}`);
+    setProducts(res.items || []);
+    setProdMeta({
+      totalElements: res.totalElements ?? 0,
+      totalPages: Math.max(1, res.totalPages ?? 1),
+      hasNext: Boolean(res.hasNext),
+    });
+  };
+
   const loadAll = async () => {
     try {
-      const [s, t, o, p, c, v] = await Promise.all([
+      const [s, t, o, pPage, c, v] = await Promise.all([
         apiFetch<StaffSummary>("/api/staff/summary"),
         apiFetch<SupportTicket[]>("/api/staff/tickets"),
         apiFetch<OrderView[]>("/api/staff/orders"),
-        apiFetch<Product[]>("/api/staff/products"),
+        apiFetch<PageResult<Product>>(`/api/staff/products?page=${prodPage}&size=20`),
         apiFetch<MaskedCustomer[]>("/api/staff/customers"),
         apiFetch<VoucherItem[]>("/api/staff/vouchers"),
       ]);
       setSummary(s);
       setTickets(t);
       setOrders(o);
-      setProducts(p);
+      setProducts(pPage.items || []);
+      setProdMeta({
+        totalElements: pPage.totalElements ?? 0,
+        totalPages: Math.max(1, pPage.totalPages ?? 1),
+        hasNext: Boolean(pPage.hasNext),
+      });
       setCustomers(c);
       setVouchers(v);
     } catch {
@@ -127,8 +150,8 @@ export default function StaffPage() {
   };
 
   const searchProducts = async () => {
-    const res = await apiFetch<Product[]>(`/api/staff/products?q=${encodeURIComponent(prodQuery.trim())}`);
-    setProducts(res);
+    setProdPage(0);
+    await loadProductsPage(0, prodQuery);
   };
 
   const searchCustomers = async () => {
@@ -418,40 +441,74 @@ export default function StaffPage() {
 
           {tab === "products" && (
             <div className="space-y-4">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   value={prodQuery}
                   onChange={(e) => setProdQuery(e.target.value)}
                   placeholder="Tìm tên máy, hãng để tư vấn khách..."
-                  className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs text-white outline-none focus:border-indigo-400"
+                  className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-[15px] text-white outline-none focus:border-indigo-400"
                 />
-                <button onClick={searchProducts} className="rounded-xl bg-indigo-500 px-4 py-2 text-xs font-semibold text-white">
+                <button onClick={searchProducts} className="rounded-xl bg-indigo-500 px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-indigo-400">
                   Tra cứu kho
                 </button>
               </div>
               <div className="overflow-x-auto rounded-2xl border border-zinc-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-900 text-zinc-300">
+                <table className="w-full text-left text-[15px]">
+                  <thead className="bg-zinc-900 text-sm text-zinc-200">
                     <tr>
-                      <th className="whitespace-nowrap p-3">Sản phẩm</th>
-                      <th className="whitespace-nowrap p-3">SKU</th>
-                      <th className="whitespace-nowrap p-3">Hãng</th>
-                      <th className="whitespace-nowrap p-3">Giá niêm yết</th>
-                      <th className="whitespace-nowrap p-3">Tồn kho</th>
+                      <th className="whitespace-nowrap p-3.5">Sản phẩm</th>
+                      <th className="whitespace-nowrap p-3.5">SKU</th>
+                      <th className="whitespace-nowrap p-3.5">Hãng</th>
+                      <th className="whitespace-nowrap p-3.5">Giá niêm yết</th>
+                      <th className="whitespace-nowrap p-3.5">Tồn kho</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
-                    {products.slice(0, 40).map((p) => (
-                      <tr key={p.id}>
-                        <td className="p-3 font-medium text-white">{p.name}</td>
-                        <td className="p-3 font-mono text-zinc-400">{p.sku}</td>
-                        <td className="p-3 text-sky-300">{p.brand}</td>
-                        <td className="p-3 font-semibold text-rose-400">{formatVND(p.price)}</td>
-                        <td className="p-3">{p.stock} máy</td>
+                    {products.map((p) => (
+                      <tr key={p.id} className="hover:bg-zinc-900/40">
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-3">
+                            <img src={p.imageUrl || ""} alt={p.name} referrerPolicy="no-referrer" className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-1" />
+                            <span className="font-medium text-white">{p.name}</span>
+                          </div>
+                        </td>
+                        <td className="p-3.5 font-mono text-sm text-zinc-400">{p.sku}</td>
+                        <td className="p-3.5 text-sky-300">{p.brand}</td>
+                        <td className="p-3.5 font-bold tabular-nums text-rose-400">{formatVND(p.price)}</td>
+                        <td className="p-3.5">{p.stock} máy</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm text-zinc-200">
+                <span>
+                  Trang <strong>{prodPage + 1}</strong> / {prodMeta.totalPages} · {prodMeta.totalElements} sản phẩm
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    disabled={prodPage === 0}
+                    onClick={() => {
+                      const next = Math.max(0, prodPage - 1);
+                      setProdPage(next);
+                      loadProductsPage(next, prodQuery).catch(() => {});
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Trước
+                  </button>
+                  <button
+                    disabled={!prodMeta.hasNext}
+                    onClick={() => {
+                      const next = prodPage + 1;
+                      setProdPage(next);
+                      loadProductsPage(next, prodQuery).catch(() => {});
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                  >
+                    Sau <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           )}

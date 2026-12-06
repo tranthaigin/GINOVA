@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Navbar } from "./Navbar";
+import { Footer } from "./Footer";
 import { ChatWidget } from "./ChatWidget";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -61,10 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
-      <main className="min-h-[calc(100vh-180px)]">{children}</main>
-      <footer className="border-t border-zinc-900 bg-zinc-950 py-8 text-center text-xs text-zinc-400">
-        <p>© {new Date().getFullYear()} GINOVA Store · Hotline 1800 6868 · Bảo hành chính hãng toàn quốc.</p>
-      </footer>
+      <main className="min-h-[calc(100vh-220px)]">{children}</main>
+      <Footer />
       <ChatWidget />
     </>
   );

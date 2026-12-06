@@ -142,22 +142,22 @@ export default function VouchersPage() {
                 </div>
 
                 {/* Right Ticket Body */}
-                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
                   <div>
-                    <h3 className="text-base font-bold text-white">{v.title}</h3>
-                    <p className="mt-1 text-xs text-zinc-200">{v.description}</p>
-                    <p className="mt-1.5 text-xs text-amber-300">
+                    <h3 className="text-lg font-bold text-white">{v.title}</h3>
+                    <p className="mt-1.5 text-sm text-zinc-200">{v.description}</p>
+                    <p className="mt-2 text-sm text-amber-300">
                       Đơn tối thiểu: {formatVND(v.minOrderAmount)} · HSD: {new Date(v.expiresAt).toLocaleDateString("vi-VN")}
                     </p>
                   </div>
 
-                  <div className="mt-4 flex items-end justify-between gap-3">
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-xs text-zinc-300">
+                  <div className="mt-5 flex items-end justify-between gap-3">
+                    <div className="flex-1 space-y-1.5">
+                      <div className="flex justify-between text-sm text-zinc-300">
                         <span>Đã săn {pct}%</span>
                         <span>Còn {Math.max(0, v.totalQuantity - v.claimedCount)} lượt</span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                      <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400"
                           style={{ width: `${pct}%` }}
@@ -166,13 +166,13 @@ export default function VouchersPage() {
                     </div>
 
                     {v.usedByMe ? (
-                      <span className="rounded-xl bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-400">
+                      <span className="rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-zinc-400">
                         Đã sử dụng
                       </span>
                     ) : v.claimedByMe ? (
                       <Link
                         href="/cart"
-                        className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                        className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-5 py-2.5 text-sm font-bold text-emerald-200 hover:bg-emerald-500/25"
                       >
                         Dùng ngay
                       </Link>
@@ -180,9 +180,9 @@ export default function VouchersPage() {
                       <button
                         onClick={() => claim(v.id)}
                         disabled={soldOut}
-                        className="whitespace-nowrap inline-flex items-center gap-1 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-500 disabled:bg-zinc-800 disabled:text-zinc-500"
+                        className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-500 disabled:bg-zinc-800 disabled:text-zinc-500"
                       >
-                        <Zap className="h-3.5 w-3.5" />
+                        <Zap className="h-4 w-4" />
                         {soldOut ? "Hết lượt" : "Lưu ngay"}
                       </button>
                     )}

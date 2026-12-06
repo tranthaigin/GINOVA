@@ -5,6 +5,7 @@ import com.ginova.catalog.ProductRepository;
 import com.ginova.common.ApiResponse;
 import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
+import com.ginova.common.PageResult;
 import com.ginova.common.PiiCryptoService;
 import com.ginova.common.RateLimitFilter;
 import com.ginova.order.Order;
@@ -19,6 +20,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -206,11 +210,18 @@ public class SupportController {
 
     @GetMapping("/staff/products")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'STAFF')")
-    public ResponseEntity<ApiResponse<List<Product>>> lookupProducts(@RequestParam(defaultValue = "") String q) {
-        List<Product> items = q.isBlank()
-                ? productRepo.findByActiveTrueOrderByHotDescIdDesc().stream().limit(40).toList()
-                : productRepo.findByActiveTrueAndNameContainingIgnoreCaseOrActiveTrueAndBrandContainingIgnoreCase(q.trim(), q.trim());
-        return ResponseEntity.ok(ApiResponse.ok(items));
+    public ResponseEntity<ApiResponse<PageResult<Product>>> lookupProducts(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        int safeSize = Math.min(Math.max(size, 1), 40);
+        var pageable = PageRequest.of(Math.max(page, 0), safeSize, Sort.by(Sort.Direction.DESC, "hot", "id"));
+        Page<Product> res = q.isBlank()
+                ? productRepo.findAll(pageable)
+                : productRepo.findByActiveTrueAndNameContainingIgnoreCaseOrActiveTrueAndBrandContainingIgnoreCase(q.trim(), q.trim(), pageable);
+        return ResponseEntity.ok(ApiResponse.ok(new PageResult<>(
+                res.getContent(), res.getNumber(), res.getSize(), res.getTotalElements(), res.getTotalPages(), res.hasNext())));
     }
 
     @GetMapping("/staff/customers")

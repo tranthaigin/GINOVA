@@ -5,6 +5,7 @@ import com.ginova.catalog.Category;
 import com.ginova.catalog.Product;
 import com.ginova.common.ApiResponse;
 import com.ginova.common.AuditLog;
+import com.ginova.common.PageResult;
 import com.ginova.common.RateLimitFilter;
 import com.ginova.order.OrderService;
 import com.ginova.user.Role;
@@ -100,11 +101,18 @@ public class AdminController {
     }
 
     @GetMapping("/products")
-    public ResponseEntity<ApiResponse<List<Product>>> listProducts(
+    public ResponseEntity<ApiResponse<PageResult<Product>>> listProducts(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) Long categoryId
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.listAllProducts(q, categoryId)));
+        return ResponseEntity.ok(ApiResponse.ok(adminService.listProductsPaged(q, categoryId, page, size)));
+    }
+
+    @GetMapping("/products/{id}")
+    public ResponseEntity<ApiResponse<Product>> getProduct(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.getProductById(id)));
     }
 
     @PostMapping("/products")

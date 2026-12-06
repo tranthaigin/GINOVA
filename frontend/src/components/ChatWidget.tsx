@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,46 +21,22 @@ interface ChatMsg {
   suggestions?: Suggestion[];
 }
 
-function PetAvatar({ size = 44 }: { size?: number }) {
+function PetAvatar({ size = 56, floating = true }: { size?: number; floating?: boolean }) {
   return (
-    <motion.svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      animate={{ y: [0, -4, 0] }}
-      transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-      className="drop-shadow-[0_6px_16px_rgba(56,189,248,0.45)]"
+    <motion.div
+      animate={floating ? { y: [0, -5, 0], rotate: [0, 1.5, -1.5, 0] } : undefined}
+      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+      style={{ width: size, height: size }}
+      className="relative shrink-0 overflow-hidden rounded-full border-2 border-sky-400/80 bg-zinc-900 shadow-[0_8px_24px_rgba(56,189,248,0.45)]"
     >
-      {/* Ears */}
-      <path d="M14 24L18 8L28 18Z" fill="#0ea5e9" />
-      <path d="M50 24L46 8L36 18Z" fill="#6366f1" />
-      {/* Head */}
-      <rect x="10" y="16" width="44" height="36" rx="18" fill="#0f172a" stroke="#38bdf8" strokeWidth="2.5" />
-      {/* Visor */}
-      <rect x="17" y="25" width="30" height="16" rx="8" fill="#1e293b" />
-      {/* Blinking Eyes */}
-      <motion.ellipse
-        cx="25"
-        cy="33"
-        rx="3"
-        ry="3.8"
-        fill="#38bdf8"
-        animate={{ scaleY: [1, 1, 0.1, 1] }}
-        transition={{ duration: 3.5, repeat: Infinity, times: [0, 0.92, 0.96, 1] }}
+      <img
+        src="/ginpet-3d.jpg"
+        alt="GinPet 3D"
+        className="h-full w-full scale-110 object-cover"
+        draggable={false}
       />
-      <motion.ellipse
-        cx="39"
-        cy="33"
-        rx="3"
-        ry="3.8"
-        fill="#38bdf8"
-        animate={{ scaleY: [1, 1, 0.1, 1] }}
-        transition={{ duration: 3.5, repeat: Infinity, times: [0, 0.92, 0.96, 1] }}
-      />
-      {/* Smile */}
-      <path d="M27 45C29 47.5 35 47.5 37 45" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
-    </motion.svg>
+      <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25" />
+    </motion.div>
   );
 }
 
@@ -70,12 +46,17 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [autoExplainedSlug, setAutoExplainedSlug] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "assistant",
       text: "Chào bạn! Mình là GinPet — bạn có thể kéo mình đi bất kỳ đâu trên màn hình. Bạn cần mình giải thích máy nào thật dễ hiểu không?",
     },
   ]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading, open]);
 
   const productSlug = pathname.startsWith("/products/") ? pathname.replace("/products/", "").split("/")[0] : "";
   const categorySlug =
@@ -148,7 +129,7 @@ export function ChatWidget() {
           >
             <div className="flex cursor-grab items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-4 py-3 active:cursor-grabbing">
               <div className="flex items-center gap-2.5">
-                <PetAvatar size={32} />
+                <PetAvatar size={40} floating={false} />
                 <div>
                   <p className="text-sm font-bold text-white inline-flex items-center gap-1">
                     GinPet AI <Sparkles className="h-3.5 w-3.5 text-sky-400" />
@@ -197,7 +178,8 @@ export function ChatWidget() {
                   )}
                 </div>
               ))}
-              {loading && <p className="text-xs text-sky-300">GinPet đang trả lời...</p>}
+              {loading && <p className="text-sm text-sky-300">GinPet đang trả lời...</p>}
+              <div ref={messagesEndRef} />
             </div>
 
             {/* Quick context-aware prompts */}
@@ -246,10 +228,10 @@ export function ChatWidget() {
             </motion.div>
             <button
               onClick={() => setOpen(true)}
-              className="group relative flex h-16 w-16 items-center justify-center rounded-full border border-sky-400/50 bg-zinc-900/95 shadow-xl shadow-sky-500/20 backdrop-blur transition hover:scale-110"
+              className="group relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-sky-400/70 bg-zinc-900/95 shadow-2xl shadow-sky-500/30 backdrop-blur transition hover:scale-110"
               aria-label="Mở trợ lý GinPet"
             >
-              <PetAvatar size={46} />
+              <PetAvatar size={68} />
             </button>
           </motion.div>
         )}

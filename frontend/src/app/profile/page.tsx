@@ -162,16 +162,16 @@ export default function ProfilePage() {
       {err && <div className="rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2.5 text-sm text-red-200">{err}</div>}
 
       {tab === "info" && (
-        <form onSubmit={updateProfile} className="max-w-lg space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-sm">
+        <form onSubmit={updateProfile} className="max-w-lg space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-[15px]">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Họ và tên</label>
-            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white outline-none focus:border-sky-400" />
+            <label className="mb-1.5 block text-sm font-medium text-zinc-200">Họ và tên</label>
+            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-base text-white outline-none focus:border-sky-400" />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Số điện thoại liên hệ</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09xxxxxxxx" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white outline-none focus:border-sky-400" />
+            <label className="mb-1.5 block text-sm font-medium text-zinc-200">Số điện thoại liên hệ</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09xxxxxxxx" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-base text-white outline-none focus:border-sky-400" />
           </div>
-          <button type="submit" className="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-sky-400">
+          <button type="submit" className="rounded-xl bg-sky-500 px-6 py-3 text-[15px] font-bold text-zinc-950 hover:bg-sky-400">
             Lưu thay đổi
           </button>
         </form>

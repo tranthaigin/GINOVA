@@ -8,6 +8,7 @@ import com.ginova.common.AuditLog;
 import com.ginova.common.AuditLogRepository;
 import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
+import com.ginova.common.PageResult;
 import com.ginova.order.Order;
 import com.ginova.order.OrderItem;
 import com.ginova.order.OrderRepository;
@@ -15,10 +16,15 @@ import com.ginova.order.OrderService;
 import com.ginova.user.Role;
 import com.ginova.user.User;
 import com.ginova.user.UserRepository;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -163,22 +169,31 @@ public class AdminAutomationService {
         return stats;
     }
 
-    public List<Product> listAllProducts(String q, Long categoryId) {
-        List<Product> all = productRepo.findAll().stream()
-                .sorted(Comparator.comparing(Product::getId).reversed())
-                .toList();
-        if (categoryId != null) {
-            all = all.stream().filter(p -> p.getCategory() != null && p.getCategory().getId().equals(categoryId)).toList();
-        }
-        if (q != null && !q.isBlank()) {
-            String term = q.trim().toLowerCase();
-            all = all.stream().filter(p ->
-                    p.getName().toLowerCase().contains(term) ||
-                    p.getBrand().toLowerCase().contains(term) ||
-                    p.getSku().toLowerCase().contains(term)
-            ).toList();
-        }
-        return all;
+    public PageResult<Product> listProductsPaged(String q, Long categoryId, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        int safePage = Math.max(page, 0);
+        Specification<Product> spec = (root, query, cb) -> {
+            List<Predicate> preds = new ArrayList<>();
+            if (categoryId != null) {
+                preds.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+            if (q != null && !q.isBlank()) {
+                String pattern = "%" + q.trim().toLowerCase() + "%";
+                preds.add(cb.or(
+                        cb.like(cb.lower(root.get("name")), pattern),
+                        cb.like(cb.lower(root.get("brand")), pattern),
+                        cb.like(cb.lower(root.get("sku")), pattern)
+                ));
+            }
+            return cb.and(preds.toArray(new Predicate[0]));
+        };
+        Page<Product> res = productRepo.findAll(spec, PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "id")));
+        return new PageResult<>(res.getContent(), res.getNumber(), res.getSize(), res.getTotalElements(), res.getTotalPages(), res.hasNext());
+    }
+
+    public Product getProductById(Long id) {
+        return productRepo.findById(id)
+                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
     }
 
     public List<RestockAdvice> getRestockAdvisor() {

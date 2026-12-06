@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -131,12 +132,12 @@ public class ChatController {
 
     private List<Product> findRelevantProducts(String query, String categorySlug, Product focused) {
         String q = query.toLowerCase();
-        List<Product> all = productRepo.findByActiveTrueOrderByHotDescIdDesc();
-        if (categorySlug != null && !categorySlug.isBlank()) {
-            List<Product> catItems = all.stream()
-                    .filter(p -> p.getCategory() != null && categorySlug.equals(p.getCategory().getSlug()))
-                    .toList();
-            if (!catItems.isEmpty()) all = catItems;
+        var topPage = PageRequest.of(0, 60);
+        List<Product> all = (categorySlug != null && !categorySlug.isBlank())
+                ? productRepo.findByActiveTrueAndCategorySlugOrderByHotDescIdDesc(categorySlug, topPage)
+                : productRepo.findByActiveTrueAndHotTrueOrderByIdDesc(topPage);
+        if (all.isEmpty()) {
+            all = productRepo.findByActiveTrueAndCategorySlugOrderByHotDescIdDesc("dien-thoai", topPage);
         }
         String[] tokens = q.split("\\s+");
         List<Product> sorted = new ArrayList<>(all.stream()

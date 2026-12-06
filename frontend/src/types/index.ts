@@ -82,6 +82,15 @@ export interface OrderView {
   items: OrderItem[];
 }
 
+export interface PageResult<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+}
+
 export interface SupportTicket {
   id: number;
   ticketCode: string;

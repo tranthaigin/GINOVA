@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -22,9 +23,11 @@ import {
   X,
   Ticket,
   LogOut,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
-import { Category, OrderView, Product, SupportTicket } from "@/types";
+import { Category, OrderView, PageResult, Product, SupportTicket } from "@/types";
 import { VoucherItem } from "@/app/vouchers/page";
 import { useAuth } from "@/context/AuthContext";
 import { GinovaLogo } from "@/components/GinovaLogo";
@@ -115,6 +118,8 @@ export default function AdminPage() {
   const [banner, setBanner] = useState("");
   const [prodQuery, setProdQuery] = useState("");
   const [prodCatFilter, setProdCatFilter] = useState<string>("");
+  const [prodPage, setProdPage] = useState(0);
+  const [prodMeta, setProdMeta] = useState({ totalElements: 0, totalPages: 1, hasNext: false });
 
   // Voucher form
   const [vCode, setVCode] = useState("");
@@ -126,34 +131,41 @@ export default function AdminPage() {
   const [vMin, setVMin] = useState("2000000");
   const [vQty, setVQty] = useState("100");
 
-  // Product modal
-  const [showProdModal, setShowProdModal] = useState(false);
-  const [editingProd, setEditingProd] = useState<Product | null>(null);
-  const [pName, setPName] = useState("");
-  const [pSku, setPSku] = useState("");
-  const [pBrand, setPBrand] = useState("");
-  const [pCatId, setPCatId] = useState<number>(1);
-  const [pPrice, setPPrice] = useState<string>("0");
-  const [pCost, setPCost] = useState<string>("0");
-  const [pStock, setPStock] = useState<string>("10");
-  const [pReorder, setPReorder] = useState<string>("5");
-  const [pImg, setPImg] = useState("");
-  const [pDesc, setPDesc] = useState("");
-  const [pHot, setPHot] = useState(false);
-
   // Category form
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
   const [catDesc, setCatDesc] = useState("");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const t = new URLSearchParams(window.location.search).get("tab") as AdminTab | null;
+      if (t) setTab(t);
+    }
+  }, []);
+
+  const loadProductsPage = async (pageNum: number, query = prodQuery, catId = prodCatFilter) => {
+    const params = new URLSearchParams();
+    params.set("page", String(pageNum));
+    params.set("size", "20");
+    if (query.trim()) params.set("q", query.trim());
+    if (catId) params.set("categoryId", catId);
+    const res = await apiFetch<PageResult<Product>>(`/api/admin/products?${params.toString()}`);
+    setProducts(res.items || []);
+    setProdMeta({
+      totalElements: res.totalElements ?? 0,
+      totalPages: Math.max(1, res.totalPages ?? 1),
+      hasNext: Boolean(res.hasNext),
+    });
+  };
+
   const loadAll = async () => {
     try {
-      const [s, cs, r, p, prods, cats, o, u, t, v, l] = await Promise.all([
+      const [s, cs, r, p, prodsPage, cats, o, u, t, v, l] = await Promise.all([
         apiFetch<DashboardSummary>("/api/admin/dashboard"),
         apiFetch<CategoryStat[]>("/api/admin/analytics/categories"),
         apiFetch<RestockAdvice[]>("/api/admin/automation/restock-advisor"),
         apiFetch<PricingAdvice[]>("/api/admin/automation/pricing-optimizer"),
-        apiFetch<Product[]>("/api/admin/products"),
+        apiFetch<PageResult<Product>>(`/api/admin/products?page=${prodPage}&size=20`),
         apiFetch<Category[]>("/api/catalog/categories"),
         apiFetch<OrderView[]>("/api/admin/orders"),
         apiFetch<AdminUser[]>("/api/admin/users"),
@@ -165,7 +177,12 @@ export default function AdminPage() {
       setCatStats(cs);
       setRestock(r);
       setPricing(p);
-      setProducts(prods);
+      setProducts(prodsPage.items || []);
+      setProdMeta({
+        totalElements: prodsPage.totalElements ?? 0,
+        totalPages: Math.max(1, prodsPage.totalPages ?? 1),
+        hasNext: Boolean(prodsPage.hasNext),
+      });
       setCategories(cats);
       setOrders(o);
       setUsers(u);
@@ -185,81 +202,24 @@ export default function AdminPage() {
     if (user?.role === "OWNER" || user?.role === "ADMIN") loadAll();
   }, [user, authLoading, router]);
 
+  useEffect(() => {
+    if (!user || (user.role !== "OWNER" && user.role !== "ADMIN")) return;
+    const timer = setTimeout(() => {
+      loadProductsPage(prodPage, prodQuery, prodCatFilter).catch(() => {});
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [prodPage, prodQuery, prodCatFilter, user]);
+
   const runAutomation = async (endpoint: string) => {
     const res = await apiFetch<{ summary: string }>(endpoint, { method: "POST" });
     setBanner(res.summary);
     loadAll();
   };
 
-  const openNewProduct = () => {
-    setEditingProd(null);
-    setPName("");
-    setPSku("GNV-" + Math.floor(1000 + Math.random() * 9000));
-    setPBrand("Apple");
-    setPCatId(categories[0]?.id || 1);
-    setPPrice("19990000");
-    setPCost("17000000");
-    setPStock("15");
-    setPReorder("5");
-    setPImg("");
-    setPDesc("");
-    setPHot(false);
-    setShowProdModal(true);
-  };
-
-  const openEditProduct = (p: Product) => {
-    setEditingProd(p);
-    setPName(p.name);
-    setPSku(p.sku);
-    setPBrand(p.brand);
-    setPCatId(p.category?.id || 1);
-    setPPrice(String(p.price));
-    setPCost(String(p.costPrice ?? 0));
-    setPStock(String(p.stock));
-    setPReorder(String(p.reorderPoint ?? 5));
-    setPImg(p.imageUrl || "");
-    setPDesc(p.description || "");
-    setPHot(p.hot);
-    setShowProdModal(true);
-  };
-
-  const saveProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const payload = {
-      name: pName,
-      sku: pSku,
-      brand: pBrand,
-      categoryId: Number(pCatId),
-      price: Number(pPrice),
-      costPrice: Number(pCost),
-      stock: Number(pStock),
-      reorderPoint: Number(pReorder),
-      description: pDesc,
-      imageUrl: pImg,
-      hot: pHot,
-      active: editingProd ? editingProd.active : true,
-    };
-    if (editingProd) {
-      await apiFetch(`/api/admin/products/${editingProd.id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-      setBanner(`Đã cập nhật sản phẩm ${pName}`);
-    } else {
-      await apiFetch("/api/admin/products", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      setBanner(`Đã thêm sản phẩm ${pName}`);
-    }
-    setShowProdModal(false);
-    loadAll();
-  };
-
   const toggleProduct = async (id: number) => {
     await apiFetch(`/api/admin/products/${id}/toggle`, { method: "PATCH" });
     setBanner("Đã cập nhật trạng thái hiển thị sản phẩm.");
-    loadAll();
+    loadProductsPage(prodPage, prodQuery, prodCatFilter).catch(() => {});
   };
 
   const createCategory = async (e: React.FormEvent) => {
@@ -293,19 +253,8 @@ export default function AdminPage() {
     loadAll();
   };
 
-  const filteredProducts = products.filter((p) => {
-    const matchCat = !prodCatFilter || String(p.category?.id) === prodCatFilter;
-    const q = prodQuery.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      p.name.toLowerCase().includes(q) ||
-      p.sku.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q);
-    return matchCat && matchQ;
-  });
-
   if (authLoading || !summary || !user) {
-    return <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">Đang tải hệ thống quản trị...</div>;
+    return <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-base text-zinc-200">Đang tải hệ thống quản trị...</div>;
   }
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
@@ -565,20 +514,26 @@ export default function AdminPage() {
           {tab === "products" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                  <div className="relative flex-1 min-w-[220px] max-w-sm">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <div className="flex flex-1 flex-wrap items-center gap-3">
+                  <div className="relative min-w-[240px] flex-1 max-w-md">
+                    <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                     <input
                       value={prodQuery}
-                      onChange={(e) => setProdQuery(e.target.value)}
+                      onChange={(e) => {
+                        setProdQuery(e.target.value);
+                        setProdPage(0);
+                      }}
                       placeholder="Tìm tên máy, SKU, hãng..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-3 text-xs text-white outline-none focus:border-sky-500"
+                      className="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 pl-10 pr-4 text-[15px] text-white outline-none focus:border-sky-400"
                     />
                   </div>
                   <select
                     value={prodCatFilter}
-                    onChange={(e) => setProdCatFilter(e.target.value)}
-                    className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-200"
+                    onChange={(e) => {
+                      setProdCatFilter(e.target.value);
+                      setProdPage(0);
+                    }}
+                    className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-[15px] text-zinc-100"
                   >
                     <option value="">Tất cả ngành hàng</option>
                     {categories.map((c) => (
@@ -586,53 +541,59 @@ export default function AdminPage() {
                     ))}
                   </select>
                 </div>
-                <button
-                  onClick={openNewProduct}
-                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                <Link
+                  href="/admin/products/new"
+                  className="whitespace-nowrap inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-[15px] font-bold text-zinc-950 transition hover:bg-sky-400"
                 >
                   <Plus className="h-4 w-4" /> Thêm sản phẩm mới
-                </button>
+                </Link>
               </div>
 
               <div className="overflow-x-auto rounded-2xl border border-zinc-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-900 text-zinc-300">
+                <table className="w-full text-left text-[15px]">
+                  <thead className="bg-zinc-900 text-sm text-zinc-200">
                     <tr>
-                      <th className="whitespace-nowrap p-3">Sản phẩm</th>
-                      <th className="whitespace-nowrap p-3">Ngành hàng</th>
-                      <th className="whitespace-nowrap p-3">Giá bán</th>
-                      <th className="whitespace-nowrap p-3">Kho</th>
-                      <th className="whitespace-nowrap p-3">Trạng thái</th>
-                      <th className="whitespace-nowrap p-3">Thao tác</th>
+                      <th className="whitespace-nowrap p-3.5">Sản phẩm</th>
+                      <th className="whitespace-nowrap p-3.5">Ngành hàng</th>
+                      <th className="whitespace-nowrap p-3.5">Giá bán</th>
+                      <th className="whitespace-nowrap p-3.5">Kho</th>
+                      <th className="whitespace-nowrap p-3.5">Trạng thái</th>
+                      <th className="whitespace-nowrap p-3.5">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
-                    {filteredProducts.slice(0, 60).map((p) => (
-                      <tr key={p.id}>
-                        <td className="p-3">
-                          <div className="flex items-center gap-3">
-                            <img src={p.imageUrl || ""} alt={p.name} referrerPolicy="no-referrer" className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
+                    {products.map((p) => (
+                      <tr key={p.id} className="hover:bg-zinc-900/40">
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-3.5">
+                            <img src={p.imageUrl || ""} alt={p.name} referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1.5" />
                             <div>
                               <p className="font-semibold text-white">{p.name}</p>
-                              <p className="text-[11px] text-zinc-400">{p.sku} · {p.brand}</p>
+                              <p className="text-sm text-zinc-400">{p.sku} · {p.brand}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="p-3 text-zinc-300">{p.category?.name || "—"}</td>
-                        <td className="p-3 font-semibold tabular-nums text-rose-400">{formatVND(p.price)}</td>
-                        <td className="p-3">{p.stock}</td>
-                        <td className="p-3">
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.active ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-800 text-zinc-400"}`}>
+                        <td className="p-3.5 text-zinc-200">{p.category?.name || "—"}</td>
+                        <td className="p-3.5 font-bold tabular-nums text-rose-400">{formatVND(p.price)}</td>
+                        <td className="p-3.5 font-medium">{p.stock}</td>
+                        <td className="p-3.5">
+                          <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${p.active ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-800 text-zinc-400"}`}>
                             {p.active ? "Đang bán" : "Đã ẩn"}
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td className="p-3.5">
                           <div className="flex items-center gap-2">
-                            <button onClick={() => openEditProduct(p)} className="whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-sky-500">
-                              <Pencil className="h-3 w-3" /> Sửa
-                            </button>
-                            <button onClick={() => toggleProduct(p.id)} className="whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-300 hover:border-amber-500">
-                              {p.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                            <Link
+                              href={`/admin/products/${p.id}`}
+                              className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-100 hover:border-sky-400"
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Sửa
+                            </Link>
+                            <button
+                              onClick={() => toggleProduct(p.id)}
+                              className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-200 hover:border-amber-400"
+                            >
+                              {p.active ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                               {p.active ? "Ẩn" : "Hiện"}
                             </button>
                           </div>
@@ -642,43 +603,74 @@ export default function AdminPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-zinc-400">Hiển thị tối đa 60 kết quả đầu ({filteredProducts.length} sản phẩm khớp bộ lọc).</p>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm text-zinc-200">
+                <span>
+                  Trang <strong>{prodPage + 1}</strong> / {prodMeta.totalPages} · Đang hiển thị{" "}
+                  <strong>{products.length}</strong> / {prodMeta.totalElements} sản phẩm
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    disabled={prodPage === 0}
+                    onClick={() => setProdPage((p) => Math.max(0, p - 1))}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white transition hover:border-sky-400 disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Trước
+                  </button>
+                  <button
+                    disabled={!prodMeta.hasNext}
+                    onClick={() => setProdPage((p) => p + 1)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white transition hover:border-sky-400 disabled:opacity-40"
+                  >
+                    Sau <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
           {tab === "categories" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="overflow-x-auto rounded-2xl border border-zinc-800 lg:col-span-2">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-900 text-zinc-300">
+                <table className="w-full text-left text-[15px]">
+                  <thead className="bg-zinc-900 text-sm text-zinc-200">
                     <tr>
-                      <th className="whitespace-nowrap p-3">Ngành hàng</th>
-                      <th className="whitespace-nowrap p-3">Slug</th>
-                      <th className="whitespace-nowrap p-3">Số mẫu</th>
-                      <th className="whitespace-nowrap p-3">Tổng tồn kho</th>
-                      <th className="whitespace-nowrap p-3">Giá trị kho</th>
+                      <th className="whitespace-nowrap p-3.5">Ngành hàng</th>
+                      <th className="whitespace-nowrap p-3.5">Slug</th>
+                      <th className="whitespace-nowrap p-3.5">Số mẫu</th>
+                      <th className="whitespace-nowrap p-3.5">Tổng tồn kho</th>
+                      <th className="whitespace-nowrap p-3.5">Giá trị kho</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800 bg-zinc-950">
                     {catStats.map((c) => (
                       <tr key={c.categoryId}>
-                        <td className="p-3 font-semibold text-white">{c.name}</td>
-                        <td className="p-3 font-mono text-zinc-400">{c.slug}</td>
-                        <td className="p-3">{c.productCount}</td>
-                        <td className="p-3">{c.totalStock}</td>
-                        <td className="p-3 font-semibold text-sky-400">{formatVND(c.inventoryValue)}</td>
+                        <td className="p-3.5 font-semibold text-white">{c.name}</td>
+                        <td className="p-3.5 font-mono text-sm text-zinc-400">{c.slug}</td>
+                        <td className="p-3.5">{c.productCount}</td>
+                        <td className="p-3.5">{c.totalStock}</td>
+                        <td className="p-3.5 font-semibold text-sky-400">{formatVND(c.inventoryValue)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <form onSubmit={createCategory} className="h-fit space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs">
-                <h3 className="text-sm font-bold text-white">Thêm danh mục mới</h3>
-                <input required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="Tên danh mục" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-sky-500" />
-                <input required value={catSlug} onChange={(e) => setCatSlug(e.target.value)} placeholder="Slug URL" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-sky-500" />
-                <input value={catDesc} onChange={(e) => setCatDesc(e.target.value)} placeholder="Mô tả ngắn" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-sky-500" />
-                <button type="submit" className="w-full rounded-xl bg-sky-500 py-2 font-semibold text-zinc-950 hover:bg-sky-400">
+              <form onSubmit={createCategory} className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 text-[15px]">
+                <h3 className="text-lg font-bold text-white">Thêm danh mục mới</h3>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Tên danh mục</label>
+                  <input required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="VD: Bàn phím cơ" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white outline-none focus:border-sky-400" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Đường dẫn (Slug URL)</label>
+                  <input required value={catSlug} onChange={(e) => setCatSlug(e.target.value)} placeholder="VD: ban-phim-co" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 font-mono text-white outline-none focus:border-sky-400" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Mô tả ngắn</label>
+                  <input value={catDesc} onChange={(e) => setCatDesc(e.target.value)} placeholder="Mô tả danh mục..." className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white outline-none focus:border-sky-400" />
+                </div>
+                <button type="submit" className="w-full rounded-xl bg-sky-500 py-3 font-bold text-zinc-950 hover:bg-sky-400">
                   Thêm danh mục
                 </button>
               </form>
@@ -687,10 +679,10 @@ export default function AdminPage() {
 
           {tab === "vouchers" && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-5">
                 <div>
-                  <h2 className="text-sm font-bold text-white">Quản lý Sự kiện Săn Voucher (Shopee-style)</h2>
-                  <p className="text-xs text-zinc-300">Tạo mã giảm giá theo sự kiện hoặc phát hành tự động Flash Hunt 24H.</p>
+                  <h2 className="text-base font-bold text-white">Quản lý Sự kiện Săn Voucher (Shopee-style)</h2>
+                  <p className="text-sm text-zinc-300">Tạo mã giảm giá theo sự kiện hoặc phát hành tự động Flash Hunt 24H.</p>
                 </div>
                 <button
                   onClick={async () => {
@@ -698,9 +690,9 @@ export default function AdminPage() {
                     setBanner(`Đã phát hành sự kiện Flash Voucher ${v.code}`);
                     loadAll();
                   }}
-                  className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+                  className="whitespace-nowrap inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-500"
                 >
-                  <Zap className="h-3.5 w-3.5" /> Tự động tạo Flash Event 24H
+                  <Zap className="h-4 w-4" /> Tự động tạo Flash Event 24H
                 </button>
               </div>
 
@@ -709,13 +701,13 @@ export default function AdminPage() {
                   {vouchers.map((v) => {
                     const pct = Math.min(100, Math.round((v.claimedCount / v.totalQuantity) * 100));
                     return (
-                      <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 text-xs">
-                        <div className="space-y-1">
+                      <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm">
+                        <div className="space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="rounded bg-rose-500/20 px-2 py-0.5 font-mono font-bold text-rose-300">{v.code}</span>
-                            <span className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-200">{v.eventTag}</span>
+                            <span className="rounded bg-rose-500/20 px-2.5 py-0.5 font-mono font-bold text-rose-300">{v.code}</span>
+                            <span className="rounded bg-zinc-800 px-2.5 py-0.5 text-zinc-200">{v.eventTag}</span>
                           </div>
-                          <p className="text-sm font-bold text-white">{v.title}</p>
+                          <p className="text-base font-bold text-white">{v.title}</p>
                           <p className="text-zinc-300">Đã săn: {v.claimedCount}/{v.totalQuantity} ({pct}%) · Đã dùng: {v.usedCount}</p>
                         </div>
                         <button
@@ -723,7 +715,7 @@ export default function AdminPage() {
                             await apiFetch(`/api/admin/vouchers/${v.id}/toggle`, { method: "PATCH" });
                             loadAll();
                           }}
-                          className={`rounded-xl px-3.5 py-2 font-semibold ${
+                          className={`rounded-xl px-4 py-2 font-semibold ${
                             v.active ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-400"
                           }`}
                         >
@@ -757,23 +749,47 @@ export default function AdminPage() {
                     setBanner("Đã tạo sự kiện voucher mới.");
                     loadAll();
                   }}
-                  className="h-fit space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs"
+                  className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 text-[15px]"
                 >
-                  <h3 className="text-sm font-bold text-white">Tạo Voucher Sự kiện</h3>
-                  <input required value={vCode} onChange={(e) => setVCode(e.target.value.toUpperCase())} placeholder="Mã (VD: TET2027)" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-white" />
-                  <input required value={vTitle} onChange={(e) => setVTitle(e.target.value)} placeholder="Tiêu đề" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
-                  <input required value={vTag} onChange={(e) => setVTag(e.target.value)} placeholder="Tên sự kiện" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
-                  <select value={vType} onChange={(e) => setVType(e.target.value as "PERCENT" | "FIXED")} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white">
-                    <option value="PERCENT">Giảm theo %</option>
-                    <option value="FIXED">Giảm tiền cố định</option>
-                  </select>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input required type="number" value={vVal} onChange={(e) => setVVal(e.target.value)} placeholder="Giá trị" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
-                    <input required type="number" value={vMax} onChange={(e) => setVMax(e.target.value)} placeholder="Tối đa" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
-                    <input required type="number" value={vMin} onChange={(e) => setVMin(e.target.value)} placeholder="Đơn tối thiểu" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
-                    <input required type="number" value={vQty} onChange={(e) => setVQty(e.target.value)} placeholder="Số lượng" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                  <h3 className="text-lg font-bold text-white">Tạo Voucher Sự kiện</h3>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Mã Voucher</label>
+                    <input required value={vCode} onChange={(e) => setVCode(e.target.value.toUpperCase())} placeholder="VD: TET2027" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 font-mono text-white" />
                   </div>
-                  <button type="submit" className="w-full rounded-xl bg-sky-500 py-2.5 font-semibold text-zinc-950 hover:bg-sky-400">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Tiêu đề ưu đãi</label>
+                    <input required value={vTitle} onChange={(e) => setVTitle(e.target.value)} placeholder="VD: Giảm 10% tối đa 500K" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white" />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Nhãn sự kiện</label>
+                    <input required value={vTag} onChange={(e) => setVTag(e.target.value)} placeholder="SIÊU SALE" className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white" />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-zinc-200">Hình thức giảm giá</label>
+                    <select value={vType} onChange={(e) => setVType(e.target.value as "PERCENT" | "FIXED")} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-white">
+                      <option value="PERCENT">Giảm theo %</option>
+                      <option value="FIXED">Giảm tiền cố định</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-300">Mức giảm (% / VNĐ)</label>
+                      <input required type="number" value={vVal} onChange={(e) => setVVal(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white" />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-300">Giảm tối đa (VNĐ)</label>
+                      <input required type="number" value={vMax} onChange={(e) => setVMax(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white" />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-300">Đơn tối thiểu (VNĐ)</label>
+                      <input required type="number" value={vMin} onChange={(e) => setVMin(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white" />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-300">Số lượng phát hành</label>
+                      <input required type="number" value={vQty} onChange={(e) => setVQty(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white" />
+                    </div>
+                  </div>
+                  <button type="submit" className="w-full rounded-xl bg-sky-500 py-3 font-bold text-zinc-950 hover:bg-sky-400">
                     Phát hành Voucher
                   </button>
                 </form>
@@ -946,39 +962,6 @@ export default function AdminPage() {
           )}
         </main>
       </div>
-
-      {/* Add/Edit Product Modal */}
-      {showProdModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <form onSubmit={saveProduct} className="w-full max-w-xl space-y-3 rounded-3xl border border-zinc-800 bg-zinc-950 p-6 text-xs">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">{editingProd ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"}</h3>
-              <button type="button" onClick={() => setShowProdModal(false)} className="text-zinc-400 hover:text-white"><X className="h-4 w-4" /></button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input required value={pName} onChange={(e) => setPName(e.target.value)} placeholder="Tên sản phẩm" className="col-span-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required value={pSku} onChange={(e) => setPSku(e.target.value)} placeholder="Mã SKU" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required value={pBrand} onChange={(e) => setPBrand(e.target.value)} placeholder="Hãng" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <select value={pCatId} onChange={(e) => setPCatId(Number(e.target.value))} className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white">
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <input value={pImg} onChange={(e) => setPImg(e.target.value)} placeholder="URL ảnh" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required type="number" value={pPrice} onChange={(e) => setPPrice(e.target.value)} placeholder="Giá bán" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required type="number" value={pCost} onChange={(e) => setPCost(e.target.value)} placeholder="Giá vốn" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required type="number" value={pStock} onChange={(e) => setPStock(e.target.value)} placeholder="Tồn kho" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <input required type="number" value={pReorder} onChange={(e) => setPReorder(e.target.value)} placeholder="Ngưỡng nhập bù" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-              <textarea rows={2} value={pDesc} onChange={(e) => setPDesc(e.target.value)} placeholder="Mô tả" className="col-span-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-white" />
-            </div>
-            <label className="whitespace-nowrap inline-flex items-center gap-2 text-zinc-300">
-              <input type="checkbox" checked={pHot} onChange={(e) => setPHot(e.target.checked)} className="accent-sky-500" /> Đánh dấu Hot / Sale
-            </label>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowProdModal(false)} className="rounded-xl border border-zinc-800 px-4 py-2 text-zinc-300">Hủy</button>
-              <button type="submit" className="rounded-xl bg-sky-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-sky-400">Lưu sản phẩm</button>
-            </div>
-          </form>
-        </div>
-      )}
     </div>
   );
 }
