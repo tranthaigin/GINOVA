@@ -7,34 +7,34 @@ import { ChevronLeft, ChevronRight, Flame, Zap } from "lucide-react";
 
 const BANNERS = [
   {
-    tag: "MỚI RA MẮT",
-    title: "iPhone 16 Pro Max",
-    subtitle: "Titan Cấp 5 · Chip A18 Pro · Thu cũ trợ giá đến 3 triệu",
-    price: "32.990.000₫",
-    href: "/products/iphone-16-pro-max-256gb",
-    image: "/products/iphone16pro.png",
+    tag: "SIÊU PHẨM MỚI",
+    title: "iPhone 18 Pro Max 256GB",
+    subtitle: "Super Retina XDR 6.9\" · Chính hãng VN/A · Trả chậm 0%",
+    price: "41.590.000₫",
+    href: "/products/iphone-18-pro-max-256gb",
+    image: "https://cdn.tgdd.vn/Products/Images/42/370982/iphone-18-pro-max-do-thumb.jpg",
+    gradient: "from-rose-950/85 via-zinc-900 to-zinc-950",
+    accent: "text-rose-400",
+    btnClass: "bg-rose-500 text-white hover:bg-rose-400",
+  },
+  {
+    tag: "FLAGSHIP XIAOMI",
+    title: "Xiaomi 18 Pro Max 5G",
+    subtitle: "12GB/256GB · Chính hãng bảo hành 24 tháng · Giao nhanh 2H",
+    price: "39.990.000₫",
+    href: "/products/xiaomi-18-pro-max-5g-12gb-256gb-o",
+    image: "https://cdnv2.tgdd.vn/pim/cdn/images/202611/xiaomi-18-pro-max-do-thumbn222457.jpg",
     gradient: "from-sky-950/90 via-zinc-900 to-indigo-950/90",
     accent: "text-sky-400",
     btnClass: "bg-sky-500 text-zinc-950 hover:bg-sky-400",
   },
   {
-    tag: "GAMING WEEK",
-    title: "ASUS ROG Zephyrus G16",
-    subtitle: "OLED 240Hz · RTX 4070 · Tặng kèm chuột Logitech G304",
-    price: "48.990.000₫",
-    href: "/products/asus-rog-zephyrus-g16",
-    image: "/products/ASUSROGZephyrusG16.png",
-    gradient: "from-rose-950/80 via-zinc-900 to-zinc-950",
-    accent: "text-rose-400",
-    btnClass: "bg-rose-500 text-white hover:bg-rose-400",
-  },
-  {
     tag: "GALAXY AI",
-    title: "Samsung Galaxy S25 Ultra",
-    subtitle: "Snapdragon 8 Elite · Camera 200MP · Ưu đãi đặt trước 2.5 triệu",
-    price: "31.990.000₫",
-    href: "/products/samsung-galaxy-s25-ultra-256gb",
-    image: "/products/samsunggalaxys25ultra.png",
+    title: "Samsung Galaxy S26 Ultra 5G",
+    subtitle: "6.9\" Quad HD+ · 12GB/256GB · Thu cũ đổi mới trợ giá cao",
+    price: "30.490.000₫",
+    href: "/products/samsung-galaxy-s26-ultra-5g-12gb-256gb",
+    image: "https://cdn.tgdd.vn/Products/Images/42/361951/samsung-galaxy-s26-ultra-12gb-256gb-den-thumb.jpg",
     gradient: "from-indigo-950/90 via-zinc-900 to-cyan-950/80",
     accent: "text-indigo-300",
     btnClass: "bg-white text-zinc-950 hover:bg-zinc-200",
@@ -66,7 +66,6 @@ export function HeroPromoSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Main Promo Slider */}
         <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 lg:col-span-8">
           <AnimatePresence mode="wait">
             <motion.div
@@ -88,7 +87,7 @@ export function HeroPromoSection() {
                   {current.subtitle}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <span className="text-xl font-bold text-white sm:text-2xl">{current.price}</span>
+                  <span className="text-xl font-bold tabular-nums text-white sm:text-2xl">{current.price}</span>
                   <Link
                     href={current.href}
                     className={`rounded-xl px-5 py-2.5 text-xs font-bold transition ${current.btnClass}`}
@@ -98,11 +97,11 @@ export function HeroPromoSection() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-center sm:col-span-5">
+              <div className="flex items-center justify-center rounded-2xl bg-white p-3 sm:col-span-5">
                 <img
                   src={current.image}
                   alt={current.title}
-                  className="max-h-[210px] w-full object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
+                  className="max-h-[200px] w-full object-contain"
                 />
               </div>
             </motion.div>
@@ -136,47 +135,45 @@ export function HeroPromoSection() {
           </div>
         </div>
 
-        {/* 2 Side Event / Hot Deal Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
           <Link
-            href="/products/lenovo-legion-5-pro"
+            href="/?category=laptop"
             className="group flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 to-sky-950/60 p-4 transition hover:border-sky-500/50"
           >
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                <Flame className="h-3 w-3" /> Sale cuối tuần
+                <Flame className="h-3 w-3" /> Back to School & Gaming
               </span>
-              <h3 className="text-sm font-bold text-white">Lenovo Legion 5 Pro</h3>
-              <p className="text-xs font-semibold text-sky-400">36.990.000₫</p>
+              <h3 className="text-sm font-bold text-white">117+ Laptop Chính Hãng</h3>
+              <p className="text-xs font-semibold text-sky-400">MacBook · ASUS · Dell · Lenovo</p>
             </div>
             <img
-              src="/products/LenovoLegion5Pro.png"
-              alt="Lenovo Legion 5 Pro"
-              className="h-24 w-28 shrink-0 object-contain transition duration-300 group-hover:scale-105"
+              src="https://cdn.tgdd.vn/2026/11/timerseo/0220042104187-thumb530-20261116-a24d9f3a.jpg"
+              alt="Laptop"
+              className="h-20 w-24 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
             />
           </Link>
 
           <Link
-            href="/products/apple-airpods-3"
+            href="/?category=am-thanh"
             className="group flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 to-indigo-950/60 p-4 transition hover:border-indigo-500/50"
           >
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                <Zap className="h-3 w-3" /> Deal phụ kiện -20%
+                <Zap className="h-3 w-3" /> Âm thanh & Phụ kiện
               </span>
-              <h3 className="text-sm font-bold text-white">Apple AirPods 3</h3>
-              <p className="text-xs font-semibold text-indigo-300">3.990.000₫</p>
+              <h3 className="text-sm font-bold text-white">AirPods 5 & Tai nghe</h3>
+              <p className="text-xs font-semibold text-indigo-300">Chỉ từ 3.490.000₫</p>
             </div>
             <img
-              src="/products/AppleAirPods3.png"
-              alt="Apple AirPods 3"
-              className="h-24 w-28 shrink-0 object-contain transition duration-300 group-hover:scale-105"
+              src="https://cdn.tgdd.vn/2026/11/timerseo/0166400000038-thumb530-20261116-8bdabbd3.jpg"
+              alt="AirPods 5"
+              className="h-20 w-24 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
             />
           </Link>
         </div>
       </div>
 
-      {/* Flash Sale Countdown Strip */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-950/50 via-zinc-900 to-amber-950/40 px-5 py-3">
         <div className="flex items-center gap-2.5">
           <Zap className="h-5 w-5 fill-amber-400 text-amber-400" />

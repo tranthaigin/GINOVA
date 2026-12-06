@@ -54,18 +54,30 @@ export function Navbar() {
           <GinovaLogo size={32} />
         </Link>
 
-        <nav className="hidden items-center gap-1 text-[13px] font-medium text-zinc-300 lg:flex">
-          <Link href="/?category=dien-thoai" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
-            <Smartphone className="h-4 w-4 text-sky-400" /> Điện thoại
+        <nav className="hidden items-center gap-1 text-[13px] font-medium text-zinc-300 xl:flex">
+          <Link href="/?category=dien-thoai" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Smartphone className="h-3.5 w-3.5 text-sky-400" /> Điện thoại
           </Link>
-          <Link href="/?category=laptop" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
-            <Laptop className="h-4 w-4 text-indigo-400" /> Laptop
+          <Link href="/?category=laptop" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Laptop className="h-3.5 w-3.5 text-indigo-400" /> Laptop
           </Link>
-          <Link href="/?category=phu-kien" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 transition hover:bg-zinc-900 hover:text-white">
-            <Headphones className="h-4 w-4 text-emerald-400" /> Phụ kiện
+          <Link href="/?category=may-tinh-bang" className="rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            Tablet
           </Link>
-          <Link href="/?hot=true" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-rose-400 transition hover:bg-rose-500/10">
-            <Flame className="h-4 w-4" /> Deal Hot
+          <Link href="/?category=dong-ho-thong-minh" className="rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            Đồng hồ
+          </Link>
+          <Link href="/?category=am-thanh" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            <Headphones className="h-3.5 w-3.5 text-emerald-400" /> Âm thanh
+          </Link>
+          <Link href="/?category=man-hinh" className="rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            Màn hình
+          </Link>
+          <Link href="/?category=phu-kien" className="rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
+            Phụ kiện
+          </Link>
+          <Link href="/?hot=true" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-rose-400 transition hover:bg-rose-500/10">
+            <Flame className="h-3.5 w-3.5" /> Hot
           </Link>
         </nav>
 
