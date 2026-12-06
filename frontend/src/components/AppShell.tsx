@@ -17,7 +17,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isProtectedCustomerRoute =
     pathname.startsWith("/cart") ||
     pathname.startsWith("/orders") ||
-    pathname.startsWith("/profile");
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/payment");
   const isWorkspaceRoute = isAdminRoute || isStaffRoute;
 
   useEffect(() => {

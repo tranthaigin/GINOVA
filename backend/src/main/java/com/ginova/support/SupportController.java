@@ -11,6 +11,7 @@ import com.ginova.common.RateLimitFilter;
 import com.ginova.order.Order;
 import com.ginova.order.OrderRepository;
 import com.ginova.order.OrderService;
+import com.ginova.realtime.RealtimeHubService;
 import com.ginova.user.Role;
 import com.ginova.user.UserRepository;
 import com.ginova.voucher.Voucher;
@@ -46,6 +47,7 @@ public class SupportController {
     private final VoucherRepository voucherRepo;
     private final PiiCryptoService piiCrypto;
     private final AuditService auditService;
+    private final RealtimeHubService hub;
 
     public SupportController(
             SupportTicketRepository ticketRepo,
@@ -55,7 +57,8 @@ public class SupportController {
             ProductRepository productRepo,
             VoucherRepository voucherRepo,
             PiiCryptoService piiCrypto,
-            AuditService auditService
+            AuditService auditService,
+            RealtimeHubService hub
     ) {
         this.ticketRepo = ticketRepo;
         this.orderRepo = orderRepo;
@@ -65,6 +68,7 @@ public class SupportController {
         this.voucherRepo = voucherRepo;
         this.piiCrypto = piiCrypto;
         this.auditService = auditService;
+        this.hub = hub;
     }
 
     public record CreateTicketReq(Long orderId, @NotBlank @Size(min = 4, max = 180) String subject, @NotBlank @Size(min = 8, max = 2000) String message) {}
@@ -85,7 +89,12 @@ public class SupportController {
         t.setOrderId(req.orderId());
         t.setSubject(req.subject().trim());
         t.setMessage(req.message().trim());
-        return ResponseEntity.ok(ApiResponse.ok("Đã gửi yêu cầu hỗ trợ.", ticketRepo.save(t)));
+        SupportTicket saved = ticketRepo.save(t);
+        hub.notifyRoles(java.util.Set.of("STAFF", "ADMIN", "OWNER"),
+                "Yêu cầu CSKH mới " + saved.getTicketCode(),
+                saved.getSubject(),
+                "ORDER", "/staff?tab=tickets");
+        return ResponseEntity.ok(ApiResponse.ok("Đã gửi yêu cầu hỗ trợ.", saved));
     }
 
     @GetMapping("/support/tickets")
@@ -132,9 +141,14 @@ public class SupportController {
         t.setStatus(req.status());
         t.setAssignedStaffId(staffId);
         if (req.staffNote() != null) t.setStaffNote(req.staffNote().trim());
-        auditService.log(staffId, "STAFF", "TICKET_UPDATED", "TICKET", t.getTicketCode(),
+        SupportTicket saved = ticketRepo.save(t);
+        auditService.log(staffId, "STAFF", "TICKET_UPDATED", "TICKET", saved.getTicketCode(),
                 "status=" + req.status(), RateLimitFilter.extractIp(httpReq));
-        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật ticket.", ticketRepo.save(t)));
+        hub.notifyUser(saved.getUserId(),
+                "CSKH đã cập nhật yêu cầu " + saved.getTicketCode(),
+                "Trạng thái: " + saved.getStatus() + (saved.getStaffNote() != null ? " · " + saved.getStaffNote() : ""),
+                "ORDER", "/orders");
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật ticket.", saved));
     }
 
     @GetMapping("/staff/orders")
@@ -180,6 +194,10 @@ public class SupportController {
         var saved = orderRepo.save(order);
         auditService.log(staffId, "STAFF", "ORDER_STATUS_UPDATED", "ORDER", saved.getOrderCode(),
                 "status=" + req.status(), RateLimitFilter.extractIp(httpReq));
+        hub.notifyUser(saved.getUserId(),
+                "Đơn " + saved.getOrderCode() + " chuyển trạng thái: " + saved.getStatus(),
+                "Bộ phận vận hành vừa cập nhật tiến trình giao hàng.",
+                "ORDER", "/orders/" + saved.getOrderCode());
         return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật trạng thái đơn.", orderService.toView(saved, false)));
     }
 

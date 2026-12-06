@@ -28,7 +28,7 @@ export default function CartPage() {
   const [receiverName, setReceiverName] = useState("");
   const [receiverPhone, setReceiverPhone] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "BANK_TRANSFER">("COD");
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "VIETQR" | "MOMO_SANDBOX" | "VNPAY_SANDBOX">("VIETQR");
 
   const [voucherCode, setVoucherCode] = useState("");
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -117,7 +117,7 @@ export default function CartPage() {
     setError("");
     setPlacing(true);
     try {
-      await apiFetch<OrderView>("/api/orders", {
+      const created = await apiFetch<OrderView>("/api/orders", {
         method: "POST",
         body: JSON.stringify({
           receiverName,
@@ -128,7 +128,11 @@ export default function CartPage() {
         }),
       });
       await refreshCart();
-      router.push("/orders");
+      if (paymentMethod === "COD") {
+        router.push(`/orders/${created.orderCode}`);
+      } else {
+        router.push(`/payment/sandbox?code=${encodeURIComponent(created.orderCode)}`);
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Đặt hàng thất bại.");
     } finally {
@@ -320,31 +324,29 @@ export default function CartPage() {
               {voucherMsg && <p className="text-xs font-medium text-emerald-300">{voucherMsg}</p>}
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-xs text-zinc-300">Phương thức thanh toán</label>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("COD")}
-                  className={`rounded-xl border py-2.5 font-semibold transition ${
-                    paymentMethod === "COD"
-                      ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                      : "border-zinc-700 bg-zinc-950 text-zinc-300"
-                  }`}
-                >
-                  Thanh toán COD
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("BANK_TRANSFER")}
-                  className={`rounded-xl border py-2.5 font-semibold transition ${
-                    paymentMethod === "BANK_TRANSFER"
-                      ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                      : "border-zinc-700 bg-zinc-950 text-zinc-300"
-                  }`}
-                >
-                  Chuyển khoản
-                </button>
+            <div className="space-y-2.5">
+              <label className="block text-sm font-semibold text-zinc-200">Phương thức thanh toán</label>
+              <div className="grid grid-cols-2 gap-2.5 text-sm">
+                {[
+                  { id: "VIETQR" as const, label: "VietQR 24/7", sub: "Quét QR ngân hàng" },
+                  { id: "MOMO_SANDBOX" as const, label: "Ví MoMo", sub: "Sandbox tức thì" },
+                  { id: "VNPAY_SANDBOX" as const, label: "VNPay QR", sub: "Cổng Sandbox" },
+                  { id: "COD" as const, label: "Tiền mặt COD", sub: "Trả khi nhận hàng" },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(m.id)}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      paymentMethod === m.id
+                        ? "border-sky-400 bg-sky-500/20 text-white"
+                        : "border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-zinc-500"
+                    }`}
+                  >
+                    <p className="font-bold">{m.label}</p>
+                    <p className="text-xs text-zinc-400">{m.sub}</p>
+                  </button>
+                ))}
               </div>
             </div>
 

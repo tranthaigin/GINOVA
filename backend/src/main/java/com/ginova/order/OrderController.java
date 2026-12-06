@@ -46,6 +46,12 @@ public class OrderController {
         return ResponseEntity.ok(ApiResponse.ok(orderService.getUserOrder(userId, id)));
     }
 
+    @GetMapping("/code/{orderCode}")
+    public ResponseEntity<ApiResponse<OrderView>> detailByCode(@PathVariable String orderCode, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ResponseEntity.ok(ApiResponse.ok(orderService.getUserOrderByCode(userId, orderCode)));
+    }
+
     @PostMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<OrderView>> cancel(
             @PathVariable Long id,

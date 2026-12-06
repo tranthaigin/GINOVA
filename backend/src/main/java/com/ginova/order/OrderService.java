@@ -9,6 +9,7 @@ import com.ginova.catalog.ProductRepository;
 import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
 import com.ginova.common.PiiCryptoService;
+import com.ginova.realtime.RealtimeHubService;
 import com.ginova.voucher.Voucher;
 import com.ginova.voucher.VoucherService;
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +34,7 @@ public class OrderService {
             @NotBlank(message = "Tên người nhận không được để trống") @Size(min = 2, max = 120) String receiverName,
             @NotBlank(message = "Số điện thoại không được để trống") @Pattern(regexp = "^(0|\\+84)[0-9]{9,10}$", message = "Số điện thoại không hợp lệ") String receiverPhone,
             @NotBlank(message = "Địa chỉ giao hàng không được để trống") @Size(min = 8, max = 255) String shippingAddress,
-            @NotBlank(message = "Vui lòng chọn phương thức thanh toán") @Pattern(regexp = "^(COD|BANK_TRANSFER)$") String paymentMethod,
+            @NotBlank(message = "Vui lòng chọn phương thức thanh toán") @Pattern(regexp = "^(COD|BANK_TRANSFER|VNPAY_SANDBOX|MOMO_SANDBOX|VIETQR)$") String paymentMethod,
             String voucherCode
     ) {}
 
@@ -74,6 +75,7 @@ public class OrderService {
     private final PiiCryptoService piiCrypto;
     private final AuditService auditService;
     private final VoucherService voucherService;
+    private final RealtimeHubService hub;
 
     public OrderService(
             OrderRepository orderRepo,
@@ -82,7 +84,8 @@ public class OrderService {
             ProductRepository productRepo,
             PiiCryptoService piiCrypto,
             AuditService auditService,
-            VoucherService voucherService
+            VoucherService voucherService,
+            RealtimeHubService hub
     ) {
         this.orderRepo = orderRepo;
         this.cartRepo = cartRepo;
@@ -91,6 +94,7 @@ public class OrderService {
         this.piiCrypto = piiCrypto;
         this.auditService = auditService;
         this.voucherService = voucherService;
+        this.hub = hub;
     }
 
     @Transactional
@@ -164,6 +168,14 @@ public class OrderService {
         cartItemRepo.deleteAll(selected);
         auditService.log(userId, "CUSTOMER", "ORDER_CREATED", "ORDER", saved.getOrderCode(),
                 "Total=" + saved.getTotalAmount() + ", risk=" + saved.getRiskScore(), ip);
+        hub.notifyUser(userId,
+                "Đặt hàng thành công " + saved.getOrderCode(),
+                "Tổng tiền " + saved.getTotalAmount().longValue() + "đ (" + saved.getPaymentMethod() + ")",
+                "ORDER", "/orders/" + saved.getOrderCode());
+        hub.notifyRoles(java.util.Set.of("OWNER", "ADMIN", "STAFF"),
+                "Đơn hàng mới: " + saved.getOrderCode(),
+                saved.getReceiverName() + " · " + saved.getTotalAmount().longValue() + "đ",
+                "ORDER", "/staff?tab=orders");
         return toView(saved, true);
     }
 
@@ -174,6 +186,15 @@ public class OrderService {
 
     public OrderView getUserOrder(Long userId, Long orderId) {
         Order order = orderRepo.findById(orderId)
+                .orElseThrow(() -> new BusinessException("Không tìm thấy đơn hàng.", HttpStatus.NOT_FOUND));
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException("Bạn không có quyền xem đơn hàng này.", HttpStatus.FORBIDDEN);
+        }
+        return toView(order, true);
+    }
+
+    public OrderView getUserOrderByCode(Long userId, String orderCode) {
+        Order order = orderRepo.findByOrderCodeIgnoreCase(orderCode.trim())
                 .orElseThrow(() -> new BusinessException("Không tìm thấy đơn hàng.", HttpStatus.NOT_FOUND));
         if (!order.getUserId().equals(userId)) {
             throw new BusinessException("Bạn không có quyền xem đơn hàng này.", HttpStatus.FORBIDDEN);

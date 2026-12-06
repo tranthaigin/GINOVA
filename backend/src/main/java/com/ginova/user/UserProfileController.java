@@ -3,6 +3,9 @@ package com.ginova.user;
 import com.ginova.common.ApiResponse;
 import com.ginova.common.BusinessException;
 import com.ginova.common.PiiCryptoService;
+import com.ginova.feedback.CustomerFeedbackRepository;
+import com.ginova.order.OrderRepository;
+import com.ginova.voucher.UserVoucherRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -22,20 +25,40 @@ public class UserProfileController {
 
     private final UserRepository userRepo;
     private final UserAddressRepository addressRepo;
+    private final OrderRepository orderRepo;
+    private final UserVoucherRepository userVoucherRepo;
+    private final CustomerFeedbackRepository feedbackRepo;
     private final PiiCryptoService piiCrypto;
     private final PasswordEncoder passwordEncoder;
 
     public UserProfileController(
             UserRepository userRepo,
             UserAddressRepository addressRepo,
+            OrderRepository orderRepo,
+            UserVoucherRepository userVoucherRepo,
+            CustomerFeedbackRepository feedbackRepo,
             PiiCryptoService piiCrypto,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepo = userRepo;
         this.addressRepo = addressRepo;
+        this.orderRepo = orderRepo;
+        this.userVoucherRepo = userVoucherRepo;
+        this.feedbackRepo = feedbackRepo;
         this.piiCrypto = piiCrypto;
         this.passwordEncoder = passwordEncoder;
     }
+
+    public record ProfileOverview(
+            String fullName,
+            String email,
+            String phone,
+            String membershipTier,
+            long totalOrders,
+            java.math.BigDecimal totalSpent,
+            long activeVouchers,
+            long feedbackCount
+    ) {}
 
     public record UpdateProfileReq(
             @NotBlank @Size(min = 2, max = 120) String fullName,
@@ -56,6 +79,29 @@ public class UserProfileController {
     ) {}
 
     public record AddressView(Long id, String label, String receiverName, String receiverPhone, String address, boolean defaultAddress) {}
+
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<ProfileOverview>> summary(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        User u = userRepo.findById(userId)
+                .orElseThrow(() -> new BusinessException("Tài khoản không tồn tại.", HttpStatus.NOT_FOUND));
+        var orders = orderRepo.findByUserIdOrderByCreatedAtDesc(userId);
+        var validOrders = orders.stream().filter(o -> !"CANCELLED".equals(o.getStatus())).toList();
+        java.math.BigDecimal spent = validOrders.stream()
+                .map(o -> o.getTotalAmount())
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        String tier = spent.compareTo(new java.math.BigDecimal("50000000")) >= 0 ? "KIM CƯƠNG"
+                : spent.compareTo(new java.math.BigDecimal("15000000")) >= 0 ? "VÀNG"
+                : "BẠC";
+        long activeVouchers = userVoucherRepo.findByUserIdOrderByClaimedAtDesc(userId).stream()
+                .filter(uv -> uv.getUsedAt() == null)
+                .count();
+        long feedbackCount = feedbackRepo.findByUserIdOrderByCreatedAtDesc(userId).size();
+        return ResponseEntity.ok(ApiResponse.ok(new ProfileOverview(
+                u.getFullName(), u.getEmail(), u.getPhone(), tier,
+                orders.size(), spent, activeVouchers, feedbackCount
+        )));
+    }
 
     @PatchMapping("/profile")
     @Transactional

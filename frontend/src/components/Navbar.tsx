@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { GinovaLogo } from "./GinovaLogo";
 import { useAuth } from "@/context/AuthContext";
+import { NotificationBell } from "./NotificationBell";
 
 const NAV_CATEGORIES = [
   { label: "Điện thoại", href: "/home?category=dien-thoai", icon: <Smartphone className="h-5 w-5 text-sky-400" /> },
@@ -125,6 +126,7 @@ export function Navbar() {
 
           {user ? (
             <div className="flex shrink-0 items-center gap-2">
+              <NotificationBell />
               <Link
                 href="/profile"
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-sky-400"

@@ -96,9 +96,91 @@ export interface SupportTicket {
   ticketCode: string;
   userId: number;
   orderId?: number;
+  assignedStaffId?: number;
   subject: string;
   message: string;
   status: string;
   staffNote?: string;
   createdAt: string;
+}
+
+export interface NotificationItem {
+  id: number;
+  userId?: number;
+  targetRole?: string;
+  title: string;
+  body: string;
+  category: string;
+  linkUrl?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface InternalChatMessage {
+  id: number;
+  senderId: number;
+  senderName: string;
+  senderRole: Role;
+  channel: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface CustomerFeedbackItem {
+  id: number;
+  userId: number;
+  userName: string;
+  orderCode?: string;
+  category: string;
+  rating: number;
+  title: string;
+  content: string;
+  status: "NEW" | "REVIEWED" | "RESOLVED";
+  reply?: string;
+  handledByName?: string;
+  createdAt: string;
+}
+
+export interface StaffAttendanceItem {
+  id: number;
+  staffId: number;
+  staffName: string;
+  workDate: string;
+  checkIn?: string;
+  checkOut?: string;
+  workedHours: number;
+  shiftName: string;
+  status: "WORKING" | "COMPLETED" | "APPROVED";
+  note?: string;
+}
+
+export interface StaffPayrollItem {
+  id: number;
+  staffId: number;
+  staffName: string;
+  monthKey: string;
+  baseSalary: number;
+  workedDays: number;
+  workedHours: number;
+  ticketsResolved: number;
+  ordersHandled: number;
+  bonusAmount: number;
+  deductionAmount: number;
+  netSalary: number;
+  status: "DRAFT" | "CONFIRMED" | "PAID";
+  createdAt: string;
+}
+
+export interface WheelSlotConfig {
+  id: string;
+  label: string;
+  voucherCode: string | null;
+  weight: number;
+  color: string;
+}
+
+export interface GameWheelConfig {
+  dailyFreeSpins: number;
+  preset: string;
+  slots: WheelSlotConfig[];
 }
