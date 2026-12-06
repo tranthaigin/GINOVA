@@ -8,16 +8,25 @@ import com.ginova.common.AuditLog;
 import com.ginova.common.RateLimitFilter;
 import com.ginova.order.OrderService;
 import com.ginova.user.Role;
+import com.ginova.voucher.Voucher;
+import com.ginova.voucher.VoucherRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -25,10 +34,25 @@ import java.util.List;
 public class AdminController {
 
     private final AdminAutomationService adminService;
+    private final VoucherRepository voucherRepo;
 
-    public AdminController(AdminAutomationService adminService) {
+    public AdminController(AdminAutomationService adminService, VoucherRepository voucherRepo) {
         this.adminService = adminService;
+        this.voucherRepo = voucherRepo;
     }
+
+    public record CreateVoucherReq(
+            @NotBlank String code,
+            @NotBlank String title,
+            String description,
+            @NotBlank String eventTag,
+            @NotBlank @Pattern(regexp = "^(PERCENT|FIXED)$") String discountType,
+            @NotNull @DecimalMin("1") BigDecimal discountValue,
+            BigDecimal maxDiscount,
+            @NotNull @DecimalMin("0") BigDecimal minOrderAmount,
+            @Min(1) int totalQuantity,
+            @Min(1) int validDays
+    ) {}
 
     public record AdminOrderStatusReq(
             @NotBlank @Pattern(regexp = "^(PENDING|CONFIRMED|PACKING|SHIPPING|DELIVERED|CANCELLED|REFUNDED)$") String status,
@@ -172,5 +196,52 @@ public class AdminController {
     @GetMapping("/audit-logs")
     public ResponseEntity<ApiResponse<List<AuditLog>>> auditLogs() {
         return ResponseEntity.ok(ApiResponse.ok(adminService.recentAuditLogs()));
+    }
+
+    @GetMapping("/vouchers")
+    public ResponseEntity<ApiResponse<List<Voucher>>> listVouchers() {
+        return ResponseEntity.ok(ApiResponse.ok(voucherRepo.findAllByOrderByCreatedAtDesc()));
+    }
+
+    @PostMapping("/vouchers")
+    public ResponseEntity<ApiResponse<Voucher>> createVoucher(@Valid @RequestBody CreateVoucherReq req) {
+        Voucher v = new Voucher();
+        v.setCode(req.code().trim().toUpperCase());
+        v.setTitle(req.title().trim());
+        v.setDescription(req.description());
+        v.setEventTag(req.eventTag().trim().toUpperCase());
+        v.setDiscountType(req.discountType());
+        v.setDiscountValue(req.discountValue());
+        v.setMaxDiscount(req.maxDiscount());
+        v.setMinOrderAmount(req.minOrderAmount());
+        v.setTotalQuantity(req.totalQuantity());
+        v.setExpiresAt(Instant.now().plus(req.validDays(), ChronoUnit.DAYS));
+        v.setActive(true);
+        return ResponseEntity.ok(ApiResponse.ok("Đã tạo sự kiện voucher mới.", voucherRepo.save(v)));
+    }
+
+    @PatchMapping("/vouchers/{id}/toggle")
+    public ResponseEntity<ApiResponse<Voucher>> toggleVoucher(@PathVariable Long id) {
+        Voucher v = voucherRepo.findById(id).orElseThrow();
+        v.setActive(!v.isActive());
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật trạng thái voucher.", voucherRepo.save(v)));
+    }
+
+    @PostMapping("/vouchers/auto-flash-event")
+    public ResponseEntity<ApiResponse<Voucher>> autoFlashEvent() {
+        String code = "FLASH" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+        Voucher v = new Voucher();
+        v.setCode(code);
+        v.setTitle("Flash Sale Giảm 15% tối đa 1.000.000₫");
+        v.setDescription("Tự động phát hành cho sự kiện săn deal khung giờ vàng");
+        v.setEventTag("FLASH HUNT 24H");
+        v.setDiscountType("PERCENT");
+        v.setDiscountValue(new BigDecimal("15"));
+        v.setMaxDiscount(new BigDecimal("1000000"));
+        v.setMinOrderAmount(new BigDecimal("3000000"));
+        v.setTotalQuantity(100);
+        v.setExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS));
+        v.setActive(true);
+        return ResponseEntity.ok(ApiResponse.ok("Đã tự động phát hành sự kiện Flash Voucher " + code, voucherRepo.save(v)));
     }
 }

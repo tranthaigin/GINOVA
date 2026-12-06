@@ -9,6 +9,8 @@ import com.ginova.catalog.ProductRepository;
 import com.ginova.common.AuditService;
 import com.ginova.common.BusinessException;
 import com.ginova.common.PiiCryptoService;
+import com.ginova.voucher.Voucher;
+import com.ginova.voucher.VoucherService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -31,7 +33,8 @@ public class OrderService {
             @NotBlank(message = "Tên người nhận không được để trống") @Size(min = 2, max = 120) String receiverName,
             @NotBlank(message = "Số điện thoại không được để trống") @Pattern(regexp = "^(0|\\+84)[0-9]{9,10}$", message = "Số điện thoại không hợp lệ") String receiverPhone,
             @NotBlank(message = "Địa chỉ giao hàng không được để trống") @Size(min = 8, max = 255) String shippingAddress,
-            @NotBlank(message = "Vui lòng chọn phương thức thanh toán") @Pattern(regexp = "^(COD|BANK_TRANSFER)$") String paymentMethod
+            @NotBlank(message = "Vui lòng chọn phương thức thanh toán") @Pattern(regexp = "^(COD|BANK_TRANSFER)$") String paymentMethod,
+            String voucherCode
     ) {}
 
     public record CancelOrderReq(@NotBlank(message = "Vui lòng nhập lý do hủy đơn") @Size(min = 4, max = 300) String reason) {}
@@ -70,6 +73,7 @@ public class OrderService {
     private final ProductRepository productRepo;
     private final PiiCryptoService piiCrypto;
     private final AuditService auditService;
+    private final VoucherService voucherService;
 
     public OrderService(
             OrderRepository orderRepo,
@@ -77,7 +81,8 @@ public class OrderService {
             CartItemRepository cartItemRepo,
             ProductRepository productRepo,
             PiiCryptoService piiCrypto,
-            AuditService auditService
+            AuditService auditService,
+            VoucherService voucherService
     ) {
         this.orderRepo = orderRepo;
         this.cartRepo = cartRepo;
@@ -85,6 +90,7 @@ public class OrderService {
         this.productRepo = productRepo;
         this.piiCrypto = piiCrypto;
         this.auditService = auditService;
+        this.voucherService = voucherService;
     }
 
     @Transactional
@@ -139,11 +145,21 @@ public class OrderService {
         }
 
         order.setSubtotal(subtotal);
-        order.setDiscountAmount(BigDecimal.ZERO);
-        order.setTotalAmount(subtotal);
+        BigDecimal discount = BigDecimal.ZERO;
+        Voucher appliedVoucher = null;
+        if (req.voucherCode() != null && !req.voucherCode().isBlank()) {
+            appliedVoucher = voucherService.validateForCheckout(userId, req.voucherCode(), subtotal);
+            discount = voucherService.calculateDiscount(appliedVoucher, subtotal);
+            order.setVoucherCode(appliedVoucher.getCode());
+        }
+        order.setDiscountAmount(discount);
+        order.setTotalAmount(subtotal.subtract(discount).max(BigDecimal.ZERO));
 
         evaluateRisk(order, userId, maxQty);
         Order saved = orderRepo.save(order);
+        if (appliedVoucher != null) {
+            voucherService.markUsed(userId, appliedVoucher, saved.getId());
+        }
 
         cartItemRepo.deleteAll(selected);
         auditService.log(userId, "CUSTOMER", "ORDER_CREATED", "ORDER", saved.getOrderCode(),

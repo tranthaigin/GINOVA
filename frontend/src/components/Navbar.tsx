@@ -16,6 +16,7 @@ import {
   Headphones,
   Flame,
   PhoneCall,
+  Ticket,
 } from "lucide-react";
 import { GinovaLogo } from "./GinovaLogo";
 import { useAuth } from "@/context/AuthContext";
@@ -76,8 +77,8 @@ export function Navbar() {
           <Link href="/?category=phu-kien" className="rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
             Phụ kiện
           </Link>
-          <Link href="/?hot=true" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-rose-400 transition hover:bg-rose-500/10">
-            <Flame className="h-3.5 w-3.5" /> Hot
+          <Link href="/vouchers" className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-2 font-semibold text-rose-300 transition hover:bg-rose-500/25">
+            <Ticket className="h-3.5 w-3.5" /> Săn Voucher
           </Link>
         </nav>
 
@@ -129,11 +130,18 @@ export function Navbar() {
           {user ? (
             <div className="flex items-center gap-1.5">
               <Link
+                href="/profile"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 transition hover:border-sky-500/50"
+              >
+                <UserIcon className="h-4 w-4 text-sky-400" />
+                <span className="hidden md:inline max-w-[110px] truncate">{user.fullName}</span>
+              </Link>
+              <Link
                 href="/orders"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 transition hover:border-zinc-700"
               >
                 <Package className="h-4 w-4 text-emerald-400" />
-                <span className="hidden md:inline max-w-[110px] truncate">{user.fullName}</span>
+                <span className="hidden lg:inline">Đơn hàng</span>
               </Link>
               <button
                 onClick={logout}

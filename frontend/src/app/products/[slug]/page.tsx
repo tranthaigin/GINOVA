@@ -8,24 +8,61 @@ import { apiFetch, formatVND } from "@/lib/api";
 import { Product } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 
+interface ReviewItem {
+  id: number;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const { user, refreshCart } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const loadReviews = (slug: string) => {
+    apiFetch<ReviewItem[]>(`/api/catalog/products/${slug}/reviews`).then(setReviews).catch(() => {});
+  };
+
   useEffect(() => {
     if (!params?.slug) return;
     apiFetch<Product>(`/api/catalog/products/${params.slug}`)
-      .then(setProduct)
+      .then((p) => {
+        setProduct(p);
+        loadReviews(params.slug);
+      })
       .catch(() => setErr("Không tìm thấy sản phẩm."))
       .finally(() => setLoading(false));
   }, [params?.slug]);
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    if (!params?.slug) return;
+    try {
+      await apiFetch(`/api/catalog/products/${params.slug}/reviews`, {
+        method: "POST",
+        body: JSON.stringify({ rating, comment }),
+      });
+      setComment("");
+      loadReviews(params.slug);
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Không thể gửi đánh giá.");
+    }
+  };
 
   const addToCart = async () => {
     if (!product) return;
@@ -194,6 +231,56 @@ export default function ProductDetailPage() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Customer Reviews Section */}
+      <div className="mt-10 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-8 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <h2 className="text-lg font-bold text-white">Đánh giá từ khách hàng ({reviews.length})</h2>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-zinc-300">Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
+          ) : (
+            <div className="space-y-3">
+              {reviews.map((r) => (
+                <div key={r.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white">{r.userName}</span>
+                    <span className="text-xs font-semibold text-amber-300">{"★".repeat(r.rating)}</span>
+                  </div>
+                  <p className="mt-1.5 text-zinc-200">{r.comment}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={submitReview} className="h-fit space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm lg:col-span-5">
+          <h3 className="font-bold text-white">Viết đánh giá của bạn</h3>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-zinc-300">Số sao:</span>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setRating(s)}
+                className={`text-lg ${s <= rating ? "text-amber-400" : "text-zinc-600"}`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+          <textarea
+            required
+            rows={3}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Chia sẻ trải nghiệm thực tế về sản phẩm..."
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm text-white outline-none focus:border-sky-400"
+          />
+          <button type="submit" className="rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400">
+            Gửi đánh giá
+          </button>
+        </form>
       </div>
     </div>
   );

@@ -239,13 +239,19 @@ export function HeroPromoSection() {
           <span className="hidden text-xs text-zinc-400 sm:inline">· Số lượng có hạn, giao nhanh 2H</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs font-bold">
-          <span className="text-zinc-400">Kết thúc sau:</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="text-zinc-200">Kết thúc sau:</span>
           <span className="rounded-md bg-rose-500 px-2 py-1 font-mono text-white">{hrs}</span>
-          <span className="text-zinc-400">:</span>
+          <span className="text-zinc-300">:</span>
           <span className="rounded-md bg-rose-500 px-2 py-1 font-mono text-white">{mins}</span>
-          <span className="text-zinc-400">:</span>
+          <span className="text-zinc-300">:</span>
           <span className="rounded-md bg-rose-500 px-2 py-1 font-mono text-white">{secs}</span>
+          <Link
+            href="/vouchers"
+            className="ml-2 rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-zinc-950 transition hover:bg-amber-300"
+          >
+            Săn Voucher ngay →
+          </Link>
         </div>
       </div>
     </section>

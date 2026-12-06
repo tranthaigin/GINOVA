@@ -22,9 +22,11 @@ import {
   EyeOff,
   Search,
   X,
+  Ticket,
 } from "lucide-react";
 import { apiFetch, formatVND } from "@/lib/api";
 import { Category, OrderView, Product, SupportTicket } from "@/types";
+import { VoucherItem } from "@/app/vouchers/page";
 import { useAuth } from "@/context/AuthContext";
 import { SpotlightCard } from "@/components/SpotlightCard";
 
@@ -93,7 +95,7 @@ interface AuditLog {
   createdAt: string;
 }
 
-type AdminTab = "overview" | "products" | "categories" | "orders" | "users" | "tickets" | "audit";
+type AdminTab = "overview" | "products" | "categories" | "vouchers" | "orders" | "users" | "tickets" | "audit";
 
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
@@ -109,7 +111,16 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [vCode, setVCode] = useState("");
+  const [vTitle, setVTitle] = useState("");
+  const [vTag, setVTag] = useState("SIÊU SALE");
+  const [vType, setVType] = useState<"PERCENT" | "FIXED">("PERCENT");
+  const [vVal, setVVal] = useState("10");
+  const [vMax, setVMax] = useState("500000");
+  const [vMin, setVMin] = useState("2000000");
+  const [vQty, setVQty] = useState("100");
   const [banner, setBanner] = useState("");
   const [prodQuery, setProdQuery] = useState("");
   const [prodCatFilter, setProdCatFilter] = useState<string>("");
@@ -136,7 +147,7 @@ export default function AdminPage() {
 
   const loadAll = async () => {
     try {
-      const [s, cs, r, p, prods, cats, o, u, t, l] = await Promise.all([
+      const [s, cs, r, p, prods, cats, o, u, t, v, l] = await Promise.all([
         apiFetch<DashboardSummary>("/api/admin/dashboard"),
         apiFetch<CategoryStat[]>("/api/admin/analytics/categories"),
         apiFetch<RestockAdvice[]>("/api/admin/automation/restock-advisor"),
@@ -146,6 +157,7 @@ export default function AdminPage() {
         apiFetch<OrderView[]>("/api/admin/orders"),
         apiFetch<AdminUser[]>("/api/admin/users"),
         apiFetch<SupportTicket[]>("/api/staff/tickets"),
+        apiFetch<VoucherItem[]>("/api/admin/vouchers"),
         apiFetch<AuditLog[]>("/api/admin/audit-logs"),
       ]);
       setSummary(s);
@@ -157,6 +169,7 @@ export default function AdminPage() {
       setOrders(o);
       setUsers(u);
       setTickets(t);
+      setVouchers(v);
       setLogs(l);
     } catch {
       // ignore
@@ -298,6 +311,7 @@ export default function AdminPage() {
     { id: "overview", label: "Tổng quan & Tự động hóa", icon: <LayoutDashboard className="h-4 w-4" /> },
     { id: "products", label: "Sản phẩm & Kho", icon: <Package className="h-4 w-4" />, badge: summary.totalProducts },
     { id: "categories", label: "Danh mục ngành hàng", icon: <FolderTree className="h-4 w-4" />, badge: categories.length },
+    { id: "vouchers", label: "Sự kiện & Voucher", icon: <Ticket className="h-4 w-4" />, badge: vouchers.length },
     { id: "orders", label: "Đơn hàng & Risk", icon: <ShoppingCart className="h-4 w-4" />, badge: summary.pendingOrders },
     { id: "users", label: "Khách hàng & Phân quyền", icon: <Users className="h-4 w-4" />, badge: users.length },
     { id: "tickets", label: "Hỗ trợ CSKH", icon: <Headset className="h-4 w-4" />, badge: tickets.length },
@@ -667,6 +681,102 @@ export default function AdminPage() {
                 Thêm danh mục
               </button>
             </form>
+          </div>
+        )}
+
+        {tab === "vouchers" && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-4">
+              <div>
+                <h2 className="text-sm font-bold text-white">Quản lý Sự kiện Săn Voucher (Shopee-style)</h2>
+                <p className="text-xs text-zinc-300">Tạo mã giảm giá theo sự kiện hoặc phát hành tự động Flash Hunt 24H.</p>
+              </div>
+              <button
+                onClick={async () => {
+                  const v = await apiFetch<VoucherItem>("/api/admin/vouchers/auto-flash-event", { method: "POST" });
+                  setBanner(`Đã phát hành sự kiện Flash Voucher ${v.code}`);
+                  loadAll();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+              >
+                <Zap className="h-3.5 w-3.5" /> Tự động tạo Flash Event 24H
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div className="space-y-3 lg:col-span-2">
+                {vouchers.map((v) => {
+                  const pct = Math.min(100, Math.round((v.claimedCount / v.totalQuantity) * 100));
+                  return (
+                    <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-rose-500/20 px-2 py-0.5 font-mono font-bold text-rose-300">{v.code}</span>
+                          <span className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-200">{v.eventTag}</span>
+                        </div>
+                        <p className="text-sm font-bold text-white">{v.title}</p>
+                        <p className="text-zinc-300">Đã săn: {v.claimedCount}/{v.totalQuantity} ({pct}%) · Đã dùng: {v.usedCount}</p>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          await apiFetch(`/api/admin/vouchers/${v.id}/toggle`, { method: "PATCH" });
+                          loadAll();
+                        }}
+                        className={`rounded-xl px-3.5 py-2 font-semibold ${
+                          v.active ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-400"
+                        }`}
+                      >
+                        {v.active ? "Đang bật" : "Đã tắt"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await apiFetch("/api/admin/vouchers", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      code: vCode,
+                      title: vTitle,
+                      description: `Sự kiện ${vTag}`,
+                      eventTag: vTag,
+                      discountType: vType,
+                      discountValue: Number(vVal),
+                      maxDiscount: Number(vMax),
+                      minOrderAmount: Number(vMin),
+                      totalQuantity: Number(vQty),
+                      validDays: 14,
+                    }),
+                  });
+                  setVCode("");
+                  setVTitle("");
+                  setBanner("Đã tạo sự kiện voucher mới.");
+                  loadAll();
+                }}
+                className="h-fit space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs"
+              >
+                <h3 className="text-sm font-bold text-white">Tạo Voucher Sự kiện</h3>
+                <input required value={vCode} onChange={(e) => setVCode(e.target.value.toUpperCase())} placeholder="Mã (VD: TET2027)" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-white" />
+                <input required value={vTitle} onChange={(e) => setVTitle(e.target.value)} placeholder="Tiêu đề (VD: Giảm 10% tối đa 500k)" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                <input required value={vTag} onChange={(e) => setVTag(e.target.value)} placeholder="Tên sự kiện (VD: SIÊU SALE)" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                <select value={vType} onChange={(e) => setVType(e.target.value as "PERCENT" | "FIXED")} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white">
+                  <option value="PERCENT">Giảm theo %</option>
+                  <option value="FIXED">Giảm tiền cố định (VNĐ)</option>
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input required type="number" value={vVal} onChange={(e) => setVVal(e.target.value)} placeholder="Giá trị giảm" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                  <input required type="number" value={vMax} onChange={(e) => setVMax(e.target.value)} placeholder="Giảm tối đa" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                  <input required type="number" value={vMin} onChange={(e) => setVMin(e.target.value)} placeholder="Đơn tối thiểu" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                  <input required type="number" value={vQty} onChange={(e) => setVQty(e.target.value)} placeholder="Số lượng" className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" />
+                </div>
+                <button type="submit" className="w-full rounded-xl bg-sky-500 py-2.5 font-semibold text-zinc-950 hover:bg-sky-400">
+                  Phát hành Voucher
+                </button>
+              </form>
+            </div>
           </div>
         )}
 

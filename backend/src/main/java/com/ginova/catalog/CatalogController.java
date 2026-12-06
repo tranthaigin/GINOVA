@@ -2,8 +2,15 @@ package com.ginova.catalog;
 
 import com.ginova.common.ApiResponse;
 import com.ginova.common.BusinessException;
+import com.ginova.user.UserRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -16,11 +23,22 @@ public class CatalogController {
 
     private final CategoryRepository categoryRepo;
     private final ProductRepository productRepo;
+    private final ProductReviewRepository reviewRepo;
+    private final UserRepository userRepo;
 
-    public CatalogController(CategoryRepository categoryRepo, ProductRepository productRepo) {
+    public CatalogController(
+            CategoryRepository categoryRepo,
+            ProductRepository productRepo,
+            ProductReviewRepository reviewRepo,
+            UserRepository userRepo
+    ) {
         this.categoryRepo = categoryRepo;
         this.productRepo = productRepo;
+        this.reviewRepo = reviewRepo;
+        this.userRepo = userRepo;
     }
+
+    public record CreateReviewReq(@Min(1) @Max(5) int rating, @NotBlank @Size(min = 4, max = 1000) String comment) {}
 
     @GetMapping("/categories")
     public ResponseEntity<ApiResponse<List<Category>>> getCategories() {
@@ -93,5 +111,33 @@ public class CatalogController {
         Product p = productRepo.findBySlugAndActiveTrue(slug)
                 .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
         return ResponseEntity.ok(ApiResponse.ok(p));
+    }
+
+    @GetMapping("/products/{slug}/reviews")
+    public ResponseEntity<ApiResponse<List<ProductReview>>> getReviews(@PathVariable String slug) {
+        Product p = productRepo.findBySlugAndActiveTrue(slug)
+                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok(ApiResponse.ok(reviewRepo.findByProductIdOrderByCreatedAtDesc(p.getId())));
+    }
+
+    @PostMapping("/products/{slug}/reviews")
+    public ResponseEntity<ApiResponse<ProductReview>> addReview(
+            @PathVariable String slug,
+            @Valid @RequestBody CreateReviewReq req,
+            Authentication auth
+    ) {
+        Product p = productRepo.findBySlugAndActiveTrue(slug)
+                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm.", HttpStatus.NOT_FOUND));
+        Long userId = (Long) auth.getPrincipal();
+        var user = userRepo.findById(userId)
+                .orElseThrow(() -> new BusinessException("Tài khoản không tồn tại.", HttpStatus.UNAUTHORIZED));
+
+        ProductReview r = new ProductReview();
+        r.setProductId(p.getId());
+        r.setUserId(userId);
+        r.setUserName(user.getFullName());
+        r.setRating(req.rating());
+        r.setComment(req.comment().trim());
+        return ResponseEntity.ok(ApiResponse.ok("Cảm ơn bạn đã đánh giá sản phẩm!", reviewRepo.save(r)));
     }
 }
