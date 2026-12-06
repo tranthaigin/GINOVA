@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ginova-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ginova}
+      POSTGRES_USER: ${POSTGRES_USER:-ginova}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ginova_secret_2026}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ginova_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ginova} -d ${POSTGRES_DB:-ginova}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ginova-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  ginova_pgdata:

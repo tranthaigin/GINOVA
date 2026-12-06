@@ -1,0 +1,11 @@
+target/
+*.class
+*.log
+*.jar
+nbproject/private/
+.env
+.env.local
+backend/target/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
