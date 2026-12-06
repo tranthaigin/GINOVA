@@ -573,7 +573,7 @@ export default function AdminPage() {
                     <tr key={p.id}>
                       <td className="p-3">
                         <div className="flex items-center gap-3">
-                          <img src={p.imageUrl || ""} alt={p.name} className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
+                          <img src={p.imageUrl || ""} alt={p.name} referrerPolicy="no-referrer" className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
                           <div>
                             <p className="font-semibold text-white">{p.name}</p>
                             <p className="text-[11px] text-zinc-500">{p.sku} · {p.brand}</p>

@@ -117,9 +117,10 @@ export default function CartPage() {
                   className="h-4 w-4 accent-sky-500"
                 />
                 <img
-                  src={item.imageUrl || "/products/iphone17promax.png"}
+                  src={item.imageUrl || "https://cdn.tgdd.vn/Products/Images/42/370982/iphone-18-pro-max-do-thumb.jpg"}
                   alt={item.name}
-                  className="h-16 w-16 rounded-xl bg-zinc-950 object-contain p-1.5"
+                  referrerPolicy="no-referrer"
+                  className="h-16 w-16 rounded-xl bg-white object-contain p-1.5"
                 />
                 <div className="min-w-0 flex-1">
                   <Link href={`/products/${item.slug}`} className="truncate text-sm font-semibold text-white hover:text-sky-400">

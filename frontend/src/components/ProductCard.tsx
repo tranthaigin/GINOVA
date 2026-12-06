@@ -79,8 +79,10 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
           <img
-            src={product.imageUrl || "/products/iphone16pro.png"}
+            src={product.imageUrl || "https://cdn.tgdd.vn/Products/Images/42/370982/iphone-18-pro-max-do-thumb.jpg"}
             alt={product.name}
+            referrerPolicy="no-referrer"
+            loading="lazy"
             className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
           />
         </div>

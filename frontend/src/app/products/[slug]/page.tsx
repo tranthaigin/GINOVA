@@ -69,8 +69,9 @@ export default function ProductDetailPage() {
         <div className="space-y-6 lg:col-span-6">
           <div className="flex aspect-square items-center justify-center rounded-3xl border border-zinc-800 bg-white p-8">
             <img
-              src={product.imageUrl || "/products/iphone16pro.png"}
+              src={product.imageUrl || "https://cdn.tgdd.vn/Products/Images/42/370982/iphone-18-pro-max-do-thumb.jpg"}
               alt={product.name}
+              referrerPolicy="no-referrer"
               className="max-h-[420px] w-full object-contain"
             />
           </div>

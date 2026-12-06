@@ -3,7 +3,29 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Flame, Zap } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Zap,
+  Smartphone,
+  Laptop,
+  Tablet,
+  Watch,
+  Headphones,
+  Monitor,
+  Cable,
+} from "lucide-react";
+
+const CATEGORY_MENU = [
+  { name: "Điện thoại", slug: "dien-thoai", icon: <Smartphone className="h-4 w-4 text-sky-400" /> },
+  { name: "Laptop", slug: "laptop", icon: <Laptop className="h-4 w-4 text-indigo-400" /> },
+  { name: "Máy tính bảng", slug: "may-tinh-bang", icon: <Tablet className="h-4 w-4 text-cyan-400" /> },
+  { name: "Đồng hồ thông minh", slug: "dong-ho-thong-minh", icon: <Watch className="h-4 w-4 text-amber-400" /> },
+  { name: "Âm thanh", slug: "am-thanh", icon: <Headphones className="h-4 w-4 text-emerald-400" /> },
+  { name: "Màn hình", slug: "man-hinh", icon: <Monitor className="h-4 w-4 text-purple-400" /> },
+  { name: "Phụ kiện", slug: "phu-kien", icon: <Cable className="h-4 w-4 text-zinc-400" /> },
+];
 
 const BANNERS = [
   {
@@ -64,9 +86,38 @@ export function HeroPromoSection() {
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+    <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 lg:col-span-8">
+        {/* Left Vertical Category Sidebar (CellphoneS style) */}
+        <aside className="hidden rounded-2xl border border-zinc-800 bg-zinc-900/70 p-2 lg:col-span-3 lg:block xl:col-span-2">
+          <div className="space-y-0.5">
+            {CATEGORY_MENU.map((c) => (
+              <Link
+                key={c.slug}
+                href={`/?category=${c.slug}`}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  {c.icon}
+                  {c.name}
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+              </Link>
+            ))}
+            <Link
+              href="/?hot=true"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/10"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Flame className="h-4 w-4" /> Deal Hot / Sale
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 text-rose-400/60" />
+            </Link>
+          </div>
+        </aside>
+
+        {/* Main Promo Slider */}
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 lg:col-span-6 xl:col-span-7">
           <AnimatePresence mode="wait">
             <motion.div
               key={index}
@@ -74,13 +125,13 @@ export function HeroPromoSection() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
               transition={{ duration: 0.35 }}
-              className={`grid min-h-[290px] grid-cols-1 items-center gap-4 bg-gradient-to-br ${current.gradient} p-6 sm:grid-cols-12 sm:p-8`}
+              className={`grid h-full min-h-[290px] grid-cols-1 items-center gap-4 bg-gradient-to-br ${current.gradient} p-6 sm:grid-cols-12 sm:p-7`}
             >
               <div className="space-y-3 sm:col-span-7">
                 <span className={`inline-block rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-bold tracking-wider ${current.accent}`}>
                   {current.tag}
                 </span>
-                <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+                <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   {current.title}
                 </h2>
                 <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
@@ -101,7 +152,8 @@ export function HeroPromoSection() {
                 <img
                   src={current.image}
                   alt={current.title}
-                  className="max-h-[200px] w-full object-contain"
+                  referrerPolicy="no-referrer"
+                  className="max-h-[195px] w-full object-contain"
                 />
               </div>
             </motion.div>
@@ -135,22 +187,24 @@ export function HeroPromoSection() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+        {/* 2 Side Event Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
           <Link
             href="/?category=laptop"
             className="group flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 to-sky-950/60 p-4 transition hover:border-sky-500/50"
           >
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                <Flame className="h-3 w-3" /> Back to School & Gaming
+                <Flame className="h-3 w-3" /> Back to School
               </span>
-              <h3 className="text-sm font-bold text-white">117+ Laptop Chính Hãng</h3>
-              <p className="text-xs font-semibold text-sky-400">MacBook · ASUS · Dell · Lenovo</p>
+              <h3 className="text-sm font-bold text-white">Laptop Chính Hãng</h3>
+              <p className="text-xs font-semibold text-sky-400">Giảm đến 3 triệu</p>
             </div>
             <img
               src="https://cdn.tgdd.vn/2026/11/timerseo/0220042104187-thumb530-20261116-a24d9f3a.jpg"
               alt="Laptop"
-              className="h-20 w-24 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
+              referrerPolicy="no-referrer"
+              className="h-20 w-20 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
             />
           </Link>
 
@@ -160,27 +214,29 @@ export function HeroPromoSection() {
           >
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                <Zap className="h-3 w-3" /> Âm thanh & Phụ kiện
+                <Zap className="h-3 w-3" /> Âm thanh Hot
               </span>
-              <h3 className="text-sm font-bold text-white">AirPods 5 & Tai nghe</h3>
-              <p className="text-xs font-semibold text-indigo-300">Chỉ từ 3.490.000₫</p>
+              <h3 className="text-sm font-bold text-white">AirPods 5 Mới</h3>
+              <p className="text-xs font-semibold text-indigo-300">Chỉ 3.490.000₫</p>
             </div>
             <img
               src="https://cdn.tgdd.vn/2026/11/timerseo/0166400000038-thumb530-20261116-8bdabbd3.jpg"
               alt="AirPods 5"
-              className="h-20 w-24 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
+              referrerPolicy="no-referrer"
+              className="h-20 w-20 shrink-0 rounded-xl bg-white object-contain p-1 transition duration-300 group-hover:scale-105"
             />
           </Link>
         </div>
       </div>
 
+      {/* Flash Sale Bar */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-950/50 via-zinc-900 to-amber-950/40 px-5 py-3">
         <div className="flex items-center gap-2.5">
           <Zap className="h-5 w-5 fill-amber-400 text-amber-400" />
           <span className="text-sm font-extrabold uppercase tracking-wide text-white">
             Flash Sale Hôm Nay
           </span>
-          <span className="hidden text-xs text-zinc-400 sm:inline">· Số lượng có hạn, giá tốt mỗi ngày</span>
+          <span className="hidden text-xs text-zinc-400 sm:inline">· Số lượng có hạn, giao nhanh 2H</span>
         </div>
 
         <div className="flex items-center gap-1.5 text-xs font-bold">
