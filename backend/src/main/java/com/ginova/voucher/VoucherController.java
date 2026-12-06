@@ -3,6 +3,7 @@ package com.ginova.voucher;
 import com.ginova.common.ApiResponse;
 import com.ginova.voucher.VoucherService.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,17 +27,20 @@ public class VoucherController {
     }
 
     @GetMapping("/my")
+    @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ApiResponse<List<VoucherView>>> myWallet(Authentication auth) {
         return ResponseEntity.ok(ApiResponse.ok(voucherService.myWallet((Long) auth.getPrincipal())));
     }
 
     @PostMapping("/{id}/claim")
+    @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ApiResponse<VoucherView>> claim(@PathVariable Long id, Authentication auth) {
         return ResponseEntity.ok(ApiResponse.ok("Đã săn voucher vào kho của bạn!",
                 voucherService.claimVoucher((Long) auth.getPrincipal(), id)));
     }
 
     @GetMapping("/preview")
+    @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ApiResponse<VoucherPreview>> preview(
             @RequestParam String code,
             @RequestParam BigDecimal subtotal,

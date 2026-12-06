@@ -157,7 +157,7 @@ export default function CartPage() {
           <ShoppingBag className="mx-auto h-10 w-10 text-zinc-500" />
           <p className="mt-3 text-sm text-zinc-300">Giỏ hàng của bạn đang trống.</p>
           <Link
-            href="/"
+            href="/home"
             className="mt-5 inline-flex items-center gap-2 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-semibold text-zinc-950"
           >
             Mua sắm ngay <ArrowRight className="h-4 w-4" />

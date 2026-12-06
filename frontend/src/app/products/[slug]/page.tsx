@@ -97,7 +97,7 @@ export default function ProductDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-xs font-medium text-zinc-400 hover:text-white">
+      <Link href="/home" className="mb-5 inline-flex items-center gap-2 text-xs font-medium text-zinc-400 hover:text-white">
         <ArrowLeft className="h-4 w-4" /> Quay lại cửa hàng
       </Link>
 

@@ -94,7 +94,7 @@ export function HeroPromoSection() {
             {CATEGORY_MENU.map((c) => (
               <Link
                 key={c.slug}
-                href={`/?category=${c.slug}`}
+                href={`/home?category=${c.slug}`}
                 className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium text-zinc-100 transition hover:bg-zinc-800 hover:text-white"
               >
                 <span className="inline-flex items-center gap-2.5">
@@ -105,7 +105,7 @@ export function HeroPromoSection() {
               </Link>
             ))}
             <Link
-              href="/?hot=true"
+              href="/home?hot=true"
               className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold text-rose-300 transition hover:bg-rose-500/15"
             >
               <span className="inline-flex items-center gap-2.5">
@@ -190,7 +190,7 @@ export function HeroPromoSection() {
         {/* 2 Side Event Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
           <Link
-            href="/?category=laptop"
+            href="/home?category=laptop"
             className="group flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 to-sky-950/60 p-4 transition hover:border-sky-500/50"
           >
             <div className="space-y-1">
@@ -209,7 +209,7 @@ export function HeroPromoSection() {
           </Link>
 
           <Link
-            href="/?category=am-thanh"
+            href="/home?category=am-thanh"
             className="group flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 to-indigo-950/60 p-4 transition hover:border-indigo-500/50"
           >
             <div className="space-y-1">

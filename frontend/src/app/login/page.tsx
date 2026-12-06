@@ -57,7 +57,7 @@ export default function LoginPage() {
             body: JSON.stringify({ idToken: res.credential }),
           });
           setSession(data.accessToken, data.user);
-          router.push("/");
+          router.push("/home");
         } catch (e: unknown) {
           setError(e instanceof Error ? e.message : "Đăng nhập Google thất bại.");
         }
@@ -87,7 +87,7 @@ export default function LoginPage() {
       setSession(data.accessToken, data.user);
       if (data.user.role === "ADMIN") router.push("/admin");
       else if (data.user.role === "STAFF") router.push("/staff");
-      else router.push("/");
+      else router.push("/home");
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Đăng nhập thất bại.");
     } finally {
@@ -124,7 +124,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, otp: otp.trim().toUpperCase() }),
       });
       setSession(data.accessToken, data.user);
-      router.push("/");
+      router.push("/home");
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Xác thực OTP thất bại.");
     } finally {
