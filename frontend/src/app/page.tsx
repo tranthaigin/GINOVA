@@ -61,7 +61,7 @@ function SectionBlock({ title, href, quickBrands, items, highlight }: SectionBlo
                 <Link
                   key={b.label}
                   href={`/?category=${b.slug}&brand=${encodeURIComponent(b.label)}`}
-                  className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-sky-500/50 hover:text-white"
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-100 transition hover:border-sky-400 hover:text-white"
                 >
                   {b.label}
                 </Link>
@@ -71,7 +71,7 @@ function SectionBlock({ title, href, quickBrands, items, highlight }: SectionBlo
         </div>
         <Link
           href={href}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 transition hover:text-sky-300"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-sky-300 transition hover:text-sky-200"
         >
           Xem tất cả <ChevronRight className="h-4 w-4" />
         </Link>
@@ -264,43 +264,43 @@ function StorefrontContent() {
       {/* Compact Header & Controls */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
+          <div className="flex items-center gap-2 text-sm text-zinc-200">
             <Link href="/" className="hover:text-white">Trang chủ</Link>
             <span>/</span>
-            <span className="text-sky-400">{currentCatName || (hotParam ? "Deal Hot" : "Tìm kiếm")}</span>
+            <span className="font-medium text-sky-300">{currentCatName || (hotParam ? "Deal Hot" : "Tìm kiếm")}</span>
           </div>
-          <h1 className="mt-1 text-xl font-bold text-white sm:text-2xl">
+          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
             {currentCatName || (q ? `Kết quả cho "${q}"` : "Sản phẩm Deal Hot")}
-            <span className="ml-2 text-sm font-normal text-zinc-400">({products.length} sản phẩm)</span>
+            <span className="ml-2 text-base font-normal text-zinc-300">({products.length} sản phẩm)</span>
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setFilterOpen((o) => !o)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
               filterOpen || activeFilterCount > 0
-                ? "border-sky-500 bg-sky-500/15 text-sky-300"
-                : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700"
+                ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                : "border-zinc-700 bg-zinc-900 text-zinc-100 hover:border-zinc-500"
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-4 w-4" />
             Bộ lọc
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-sky-500 px-1.5 py-0.5 text-[10px] font-bold text-zinc-950">
+              <span className="rounded-full bg-sky-400 px-2 py-0.5 text-xs font-bold text-zinc-950">
                 {activeFilterCount}
               </span>
             )}
-            <ChevronDown className={`h-3.5 w-3.5 transition ${filterOpen ? "rotate-180" : ""}`} />
+            <ChevronDown className={`h-4 w-4 transition ${filterOpen ? "rotate-180" : ""}`} />
           </button>
 
-          <div className="hidden items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 sm:flex">
+          <div className="hidden items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-900 p-1 sm:flex">
             {SORT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setSort(opt.value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  sort === opt.value ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white"
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  sort === opt.value ? "bg-zinc-700 text-white" : "text-zinc-200 hover:text-white"
                 }`}
               >
                 {opt.label}
@@ -331,12 +331,12 @@ function StorefrontContent() {
           </div>
 
           {brands.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-800 pt-3">
-              <span className="mr-1 text-[11px] font-semibold uppercase text-zinc-500">Hãng:</span>
+            <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-3">
+              <span className="mr-1 text-xs font-semibold uppercase text-zinc-300">Hãng:</span>
               <button
                 onClick={() => setSelectedBrand("")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
-                  !selectedBrand ? "bg-white text-zinc-950" : "bg-zinc-950 text-zinc-400 hover:text-white"
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  !selectedBrand ? "bg-white text-zinc-950" : "bg-zinc-950 text-zinc-200 hover:text-white"
                 }`}
               >
                 Tất cả
@@ -345,8 +345,8 @@ function StorefrontContent() {
                 <button
                   key={b}
                   onClick={() => setSelectedBrand(b === selectedBrand ? "" : b)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
-                    selectedBrand === b ? "bg-white text-zinc-950" : "bg-zinc-950 text-zinc-400 hover:text-white"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    selectedBrand === b ? "bg-white text-zinc-950" : "bg-zinc-950 text-zinc-200 hover:text-white"
                   }`}
                 >
                   {b}
@@ -356,16 +356,16 @@ function StorefrontContent() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-semibold uppercase text-zinc-500">Mức giá:</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-semibold uppercase text-zinc-300">Mức giá:</span>
               {PRICE_RANGES.map((r, idx) => (
                 <button
                   key={r.label}
                   onClick={() => setPriceIdx(idx)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                     priceIdx === idx
-                      ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40"
-                      : "bg-zinc-950 text-zinc-400 hover:text-white"
+                      ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400"
+                      : "bg-zinc-950 text-zinc-200 hover:text-white"
                   }`}
                 >
                   {r.label}
@@ -376,19 +376,19 @@ function StorefrontContent() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setInStockOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs ${
-                  inStockOnly ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300" : "border-zinc-800 bg-zinc-950 text-zinc-400"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                  inStockOnly ? "border-emerald-400 bg-emerald-500/20 text-emerald-200" : "border-zinc-700 bg-zinc-950 text-zinc-200"
                 }`}
               >
-                <CheckCircle2 className="h-3.5 w-3.5" /> Sẵn hàng
+                <CheckCircle2 className="h-4 w-4" /> Sẵn hàng
               </button>
               <button
                 onClick={() => setHotOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs ${
-                  hotOnly ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : "border-zinc-800 bg-zinc-950 text-zinc-400"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                  hotOnly ? "border-rose-400 bg-rose-500/20 text-rose-200" : "border-zinc-700 bg-zinc-950 text-zinc-200"
                 }`}
               >
-                <Flame className="h-3.5 w-3.5" /> Đang Sale
+                <Flame className="h-4 w-4" /> Đang Sale
               </button>
             </div>
           </div>

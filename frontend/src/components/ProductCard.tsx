@@ -53,28 +53,28 @@ export function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <SpotlightCard className="group flex flex-col justify-between p-3.5">
+    <SpotlightCard className="group flex flex-col justify-between p-4">
       <Link href={`/products/${product.slug}`} className="block">
         {/* Top badges row */}
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="mb-3 flex items-center justify-between gap-2">
           {product.hot ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-              <Flame className="h-3 w-3" /> Giảm 10%
+            <span className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-bold text-white">
+              <Flame className="h-3.5 w-3.5" /> Giảm 10%
             </span>
           ) : (
-            <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+            <span className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200">
               Chính hãng
             </span>
           )}
-          <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300">
+          <span className="rounded-md border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200">
             Trả góp 0%
           </span>
         </div>
 
         {/* Clean white studio image container */}
-        <div className="relative mb-3.5 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-white p-4">
+        <div className="relative mb-4 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-white p-4">
           {product.stock <= 0 && (
-            <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/55 text-xs font-bold uppercase tracking-wider text-white">
+            <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-sm font-bold uppercase tracking-wider text-white">
               Tạm hết hàng
             </span>
           )}
@@ -87,24 +87,24 @@ export function ProductCard({ product }: { product: Product }) {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold uppercase tracking-wider text-sky-400">{product.brand}</span>
-            <span className="inline-flex items-center gap-0.5 text-amber-400 font-medium">
-              <Star className="h-3 w-3 fill-amber-400" /> 4.9
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold uppercase tracking-wider text-sky-300">{product.brand}</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+              <Star className="h-3.5 w-3.5 fill-amber-300" /> 4.9
             </span>
           </div>
 
-          <h3 className="line-clamp-2 min-h-[2.6rem] text-[14px] font-semibold leading-snug text-zinc-100 group-hover:text-white">
+          <h3 className="line-clamp-2 min-h-[2.75rem] text-[15px] font-semibold leading-snug text-white">
             {product.name}
           </h3>
 
           {shortSpecs.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {shortSpecs.map((spec, idx) => (
                 <span
                   key={idx}
-                  className="rounded-md bg-zinc-800/90 px-1.5 py-0.5 text-[10px] text-zinc-300"
+                  className="rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200"
                 >
                   {spec}
                 </span>
@@ -114,14 +114,12 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
       </Link>
 
-      <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-zinc-800/80 pt-3">
+      <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-800 pt-3">
         <div>
-          <div className="flex items-baseline gap-1.5">
-            <p className="text-[17px] font-bold tabular-nums text-rose-400">{formatVND(product.price)}</p>
-          </div>
-          <div className="flex items-center gap-2 text-[11px]">
-            <span className="tabular-nums text-zinc-500 line-through">{formatVND(comparePrice)}</span>
-            <span className={product.stock > 5 ? "text-emerald-400" : product.stock > 0 ? "text-amber-400" : "text-red-400"}>
+          <p className="text-lg font-bold tabular-nums text-rose-400">{formatVND(product.price)}</p>
+          <div className="mt-0.5 flex items-center gap-2 text-xs">
+            <span className="tabular-nums text-zinc-300 line-through">{formatVND(comparePrice)}</span>
+            <span className={`font-medium ${product.stock > 5 ? "text-emerald-300" : product.stock > 0 ? "text-amber-300" : "text-red-300"}`}>
               {product.stock > 5 ? "Sẵn hàng" : product.stock > 0 ? `Còn ${product.stock}` : "Hết hàng"}
             </span>
           </div>
@@ -129,10 +127,10 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           onClick={handleAdd}
           disabled={adding || product.stock <= 0}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-zinc-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-zinc-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
           aria-label="Thêm vào giỏ"
         >
-          {added ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
+          {added ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
         </button>
       </div>
     </SpotlightCard>

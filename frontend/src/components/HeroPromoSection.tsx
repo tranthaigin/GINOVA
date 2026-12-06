@@ -89,29 +89,29 @@ export function HeroPromoSection() {
     <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Vertical Category Sidebar (CellphoneS style) */}
-        <aside className="hidden rounded-2xl border border-zinc-800 bg-zinc-900/70 p-2 lg:col-span-3 lg:block xl:col-span-2">
-          <div className="space-y-0.5">
+        <aside className="hidden rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-2 lg:col-span-3 lg:block xl:col-span-2">
+          <div className="space-y-1">
             {CATEGORY_MENU.map((c) => (
               <Link
                 key={c.slug}
                 href={`/?category=${c.slug}`}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium text-zinc-100 transition hover:bg-zinc-800 hover:text-white"
               >
                 <span className="inline-flex items-center gap-2.5">
                   {c.icon}
                   {c.name}
                 </span>
-                <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                <ChevronRight className="h-4 w-4 text-zinc-400" />
               </Link>
             ))}
             <Link
               href="/?hot=true"
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/10"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold text-rose-300 transition hover:bg-rose-500/15"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Flame className="h-4 w-4" /> Deal Hot / Sale
               </span>
-              <ChevronRight className="h-3.5 w-3.5 text-rose-400/60" />
+              <ChevronRight className="h-4 w-4 text-rose-300" />
             </Link>
           </div>
         </aside>

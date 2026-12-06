@@ -33,15 +33,15 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
       {/* Top utility bar */}
-      <div className="border-b border-zinc-900 bg-zinc-950 text-[11px] text-zinc-400">
-        <div className="mx-auto flex h-8 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <div className="border-b border-zinc-800/80 bg-zinc-950 text-xs text-zinc-200">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1 text-zinc-300">
-              <PhoneCall className="h-3 w-3 text-sky-400" /> Hotline: <strong className="text-white">1800 6868</strong>
+            <span className="inline-flex items-center gap-1.5 text-zinc-100">
+              <PhoneCall className="h-3.5 w-3.5 text-sky-400" /> Hotline: <strong className="text-white">1800 6868</strong>
             </span>
-            <span className="hidden sm:inline">· Giao nhanh 2H nội thành · Thu cũ đổi mới trợ giá cao</span>
+            <span className="hidden sm:inline text-zinc-300">· Giao nhanh 2H nội thành · Thu cũ đổi mới trợ giá cao</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 text-zinc-200">
             <Link href="/orders" className="hover:text-white">Tra cứu đơn hàng</Link>
             <Link href="/orders#support" className="hidden sm:inline hover:text-white">Chính sách bảo hành</Link>
           </div>
@@ -54,7 +54,7 @@ export function Navbar() {
           <GinovaLogo size={32} />
         </Link>
 
-        <nav className="hidden items-center gap-1 text-[13px] font-medium text-zinc-300 xl:flex">
+        <nav className="hidden items-center gap-1 text-sm font-medium text-zinc-100 xl:flex">
           <Link href="/?category=dien-thoai" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 transition hover:bg-zinc-900 hover:text-white">
             <Smartphone className="h-3.5 w-3.5 text-sky-400" /> Điện thoại
           </Link>
@@ -82,13 +82,13 @@ export function Navbar() {
         </nav>
 
         <form onSubmit={handleSearch} className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Bạn cần tìm máy gì? (iPhone 16, S25 Ultra, ROG...)"
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-10 pr-4 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-sky-500"
+            placeholder="Bạn cần tìm máy gì? (iPhone 18, S26, ROG...)"
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-2 pl-10 pr-4 text-sm text-white placeholder-zinc-400 outline-none transition focus:border-sky-400"
           />
         </form>
 

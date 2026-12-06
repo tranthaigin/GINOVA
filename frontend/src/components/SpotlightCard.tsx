@@ -29,7 +29,7 @@ export function SpotlightCard({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setOpacity(1)}
       onMouseLeave={() => setOpacity(0)}
-      className={`relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 backdrop-blur-md transition-colors duration-300 hover:border-zinc-700 ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-zinc-700/80 bg-zinc-900/90 backdrop-blur-md transition-colors duration-300 hover:border-zinc-500 ${className}`}
     >
       <div
         className="pointer-events-none absolute -inset-px transition-opacity duration-300"
