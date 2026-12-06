@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
@@ -26,11 +27,28 @@ public class CatalogController {
         return ResponseEntity.ok(ApiResponse.ok(categoryRepo.findAll()));
     }
 
+    @GetMapping("/brands")
+    public ResponseEntity<ApiResponse<List<String>>> getBrands(@RequestParam(required = false) String category) {
+        List<Product> items = (category != null && !category.isBlank())
+                ? productRepo.findByActiveTrueAndCategorySlugOrderByHotDescIdDesc(category.trim())
+                : productRepo.findByActiveTrueOrderByHotDescIdDesc();
+        List<String> brands = items.stream()
+                .map(Product::getBrand)
+                .distinct()
+                .sorted()
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok(brands));
+    }
+
     @GetMapping("/products")
     public ResponseEntity<ApiResponse<List<Product>>> getProducts(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String brand,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Boolean inStock,
+            @RequestParam(required = false) Boolean hot,
             @RequestParam(required = false, defaultValue = "featured") String sort
     ) {
         List<Product> items;
@@ -47,10 +65,23 @@ public class CatalogController {
             String b = brand.trim().toLowerCase();
             items = items.stream().filter(p -> p.getBrand().toLowerCase().equals(b)).toList();
         }
+        if (minPrice != null) {
+            items = items.stream().filter(p -> p.getPrice().compareTo(minPrice) >= 0).toList();
+        }
+        if (maxPrice != null) {
+            items = items.stream().filter(p -> p.getPrice().compareTo(maxPrice) <= 0).toList();
+        }
+        if (Boolean.TRUE.equals(inStock)) {
+            items = items.stream().filter(p -> p.getStock() > 0).toList();
+        }
+        if (Boolean.TRUE.equals(hot)) {
+            items = items.stream().filter(Product::isHot).toList();
+        }
 
         items = switch (sort) {
             case "price-asc" -> items.stream().sorted(Comparator.comparing(Product::getPrice)).toList();
             case "price-desc" -> items.stream().sorted(Comparator.comparing(Product::getPrice).reversed()).toList();
+            case "newest" -> items.stream().sorted(Comparator.comparing(Product::getId).reversed()).toList();
             default -> items;
         };
 
